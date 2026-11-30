@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设计稿 · 详情页最大化</title>
+<style>
+:root{
+  --bg:#efeff1; --surface:#fff; --surface-2:#fafafb;
+  --ink:#0e0e10; --ink-2:#6e6e76; --ink-3:#a0a0a8;
+  --line:rgba(14,14,16,.1); --line-2:rgba(14,14,16,.055);
+  --fill:rgba(14,14,16,.045); --fill-2:rgba(14,14,16,.075);
+  --accent:#0e0e10; --on-accent:#fff;
+  --thumb-a:#efeff2; --thumb-b:#d9d9df;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+}
+[data-theme="dark"]{
+  --bg:#08080a; --surface:#111114; --surface-2:#17171b;
+  --ink:#f3f3f5; --ink-2:#98989f; --ink-3:#66666e;
+  --line:rgba(255,255,255,.11); --line-2:rgba(255,255,255,.065);
+  --fill:rgba(255,255,255,.055); --fill-2:rgba(255,255,255,.09);
+  --accent:#f3f3f5; --on-accent:#0b0b0d;
+  --thumb-a:#202027; --thumb-b:#141418;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--sans); -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
+
+/* ---------------- 三栏骨架 ---------------- */
+.app{
+  display:grid;
+  grid-template-columns:208px minmax(0,1fr) 404px;
+  height:100vh;
+  transition:grid-template-columns 300ms cubic-bezier(.22,.61,.36,1);
+}
+.app.zen{ grid-template-columns:208px 0px minmax(0,1fr); }
+
+/* ---------------- 一级：左导航 ---------------- */
+.nav{
+  display:flex; flex-direction:column; gap:1px;
+  padding:22px 12px 14px; overflow-y:auto;
+  background:var(--surface); border-right:1px solid var(--line-2);
+}
+.brand{
+  display:flex; align-items:center; gap:9px;
+  padding:0 10px 20px;
+}
+.brand i{
+  width:22px; height:22px; border-radius:7px; flex:none;
+  background:var(--accent); color:var(--on-accent);
+  display:grid; place-items:center; font-style:normal;
+  font-size:11px; font-weight:700; letter-spacing:-.02em;
+}
+.brand b{ font-size:13px; font-weight:600; letter-spacing:-.01em }
+.brand span{ font-size:9.5px; color:var(--ink-3); letter-spacing:.06em; text-transform:uppercase }
+
+.nav-label{
+  padding:16px 10px 7px; font-size:10px; font-weight:600;
+  letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3);
+}
+.nav-item{
+  display:flex; align-items:center; gap:8px;
+  padding:7px 10px; border-radius:8px;
+  font-size:12.5px; color:var(--ink-2);
+  transition:background 120ms, color 120ms;
+}
+.nav-item:hover{ background:var(--surface-2); color:var(--ink) }
+.nav-item.on{ background:var(--fill); color:var(--ink); font-weight:600 }
+.nav-item .num{ margin-left:auto; font-size:10.5px; color:var(--ink-3); font-weight:500 }
+.nav-item .sw{ width:6px; height:6px; border-radius:2px; flex:none; background:var(--ink-3) }
+.nav-item.on .sw{ background:var(--ink) }
+.nav-foot{ margin-top:auto; padding-top:14px; border-top:1px solid var(--line-2) }
+
+/* ---------------- 二级：列表 ---------------- */
+.list{
+  display:flex; flex-direction:column; min-width:0;
+  background:var(--surface); overflow:hidden;
+  transition:opacity 170ms ease;
+}
+.app.zen .list{ opacity:0; pointer-events:none }
+/* 收起动画期间别让列表内容重排成一团，直接裁掉 */
+.list > *{ min-width:352px }
+.list-head{
+  display:flex; align-items:center; gap:12px;
+  box-sizing:border-box; height:65px; padding:0 20px;
+  border-bottom:1px solid var(--line-2); flex:none;
+}.list-head h2{ margin:0; font-size:17px; font-weight:600; letter-spacing:-.02em }
+.list-head .cnt{ font-size:11px; color:var(--ink-3); margin-left:2px }
+.list-new{
+  display:inline-flex; align-items:center; gap:6px; flex:none;
+  height:32px; padding:0 14px; border-radius:8px;
+  background:var(--accent); color:var(--on-accent);
+  font-size:12.5px; font-weight:600;
+}
+.list-search{
+  margin-left:auto; flex:none;
+  display:flex; align-items:center; gap:7px;
+  width:210px; height:32px; padding:0 11px; border-radius:8px;
+  background:var(--fill);
+  color:var(--ink-3); font-size:12px;
+}
+.rows{ flex:1; overflow-y:auto }
+.row{
+  display:flex; align-items:flex-start; gap:14px;
+  padding:15px 20px; border-bottom:1px solid var(--line-2);
+  cursor:pointer; text-align:left; width:100%;
+  transition:background 120ms;
+}
+.row:hover{ background:var(--surface-2) }
+.row.on{ background:var(--fill) }
+.row-thumb{
+  width:44px; height:44px; border-radius:9px; flex:none;
+  background:linear-gradient(140deg,var(--thumb-a),var(--thumb-b));
+  display:grid; place-items:center;
+  font-size:9.5px; font-weight:600; color:var(--ink-3); letter-spacing:.02em;
+}
+.row-main{ flex:1; min-width:0 }
+.row-title{
+  margin:0 0 5px; font-size:13.5px; font-weight:600;
+  letter-spacing:-.01em; color:var(--ink);
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.row-note{
+  margin:0 0 9px; font-size:12px; line-height:1.55; color:var(--ink-2);
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.row-meta{ display:flex; align-items:center; gap:7px; font-size:10.5px; color:var(--ink-3) }
+.row-meta .dot{ color:var(--line) }
+
+/* ---------------- 三级：详情 ---------------- */
+.panel{
+  display:flex; flex-direction:column; min-width:0;
+  background:var(--surface); overflow:hidden;
+}
+.panel-head{
+  flex:none; display:flex; align-items:center;
+  box-sizing:border-box; height:65px; padding:0 26px;
+  border-bottom:1px solid transparent;
+  transition:border-color 200ms, padding 300ms cubic-bezier(.22,.61,.36,1);
+}
+.app.zen .panel-head{ border-bottom-color:var(--line-2); padding-left:44px; padding-right:44px }
+.head-inner{
+  display:flex; align-items:center; gap:6px;
+  width:100%; margin:0;
+  transition:max-width 300ms cubic-bezier(.22,.61,.36,1);
+}
+/* 头部按钮与列表「新建」统一规格：32 高 / 8 圆角 / 12.5 字 */
+.hd-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  height:32px; padding:0 13px; border-radius:8px;
+  background:var(--fill); color:var(--ink-2);
+  font-size:12.5px; font-weight:500;
+  transition:background 120ms, color 120ms;
+}
+.hd-btn:hover{ background:var(--line-2); color:var(--ink) }
+.hd-btn svg{ flex:none }
+.ops{ margin-left:auto; display:flex; gap:8px }
+.ops button{
+  height:32px; padding:0 13px; border-radius:8px;
+  font-size:12.5px; font-weight:500; color:var(--ink-2);
+  background:var(--fill);
+}
+.ops button:hover{ background:var(--line-2); color:var(--ink) }
+
+.back-btn{ display:none }
+.app.zen .back-btn{ display:inline-flex }
+.app.zen .zen-btn{ display:none }
+
+.panel-scroll{ flex:1; overflow-y:auto; padding:10px 26px 36px; transition:padding 300ms cubic-bezier(.22,.61,.36,1) }
+.panel-inner{ margin:0; max-width:100% }
+
+.meta{ display:flex; align-items:center; gap:7px; font-size:10.5px; color:var(--ink-3) }
+.badge{
+  display:inline-flex; align-items:center; height:18px; padding:0 6px;
+  border-radius:5px; background:var(--fill);
+  font-size:9.5px; font-weight:600; letter-spacing:.02em; color:var(--ink-2);
+}
+.meta .date{ margin-left:auto }
+
+.title{
+  margin:11px 0 0; font-size:21px; font-weight:600;
+  line-height:1.32; letter-spacing:-.022em;
+  transition:font-size 200ms;
+}
+.tags{ display:flex; gap:9px; margin-top:11px; font-size:10.5px; color:var(--ink-3) }
+
+/* 正文 */
+.prose{ margin-top:20px; font-size:13.5px; line-height:1.78; color:var(--ink) }
+.prose p{ margin:0 }
+.prose p + p{ margin-top:.75em }
+.prose h2{ margin:1.5em 0 .6em; font-size:17px; font-weight:600; letter-spacing:-.018em; line-height:1.4 }
+.prose h2:first-child{ margin-top:0 }
+.prose ul{ margin:.7em 0; padding-left:1.15em }
+.prose li{ margin:.28em 0 }
+.prose li::marker{ color:var(--ink-3) }
+.prose blockquote{
+  margin:1em 0; padding:.15em 0 .15em .9em;
+  border-left:2px solid var(--line); color:var(--ink-2);
+}
+.prose a{ color:var(--ink); text-decoration:underline; text-underline-offset:2px; text-decoration-color:var(--ink-3) }
+.prose code{
+  font-family:var(--mono); font-size:.9em;
+  padding:1.5px 4px; border-radius:4px; background:var(--fill);
+}
+.prose pre{
+  margin:1em 0; padding:12px 14px; border-radius:10px;
+  background:var(--surface-2); border:1px solid var(--line-2);
+  font-family:var(--mono); font-size:12px; line-height:1.7; overflow-x:auto;
+}
+.prose pre code{ padding:0; background:none; font-size:inherit }
+.fig{ margin:1.2em 0 }
+.ph{
+  height:190px; border-radius:11px;
+  background:linear-gradient(140deg,var(--thumb-a),var(--thumb-b));
+  display:grid; place-items:center;
+  font-size:11px; color:var(--ink-3); letter-spacing:.02em;
+}
+.fig figcaption{ margin-top:8px; font-size:10.5px; color:var(--ink-3) }
+
+.actions{ display:flex; gap:8px; margin-top:30px }
+.actions .primary{
+  flex:1; height:40px; border-radius:9px;
+  background:var(--accent); color:var(--on-accent);
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  font-size:12.5px; font-weight:600;
+}
+.actions .icon{
+  width:40px; height:40px; border-radius:9px;
+  border:1px solid var(--line); display:grid; place-items:center; color:var(--ink-2);
+}
+
+/* 最大化后的阅读态：除左侧导航外整块占满，只留 44px 内边距 */
+.app.zen .panel-scroll{ padding:10px 44px 64px }
+.app.zen .panel-inner{ max-width:none }
+.app.zen .title{ font-size:28px; line-height:1.28; letter-spacing:-.026em }
+.app.zen .prose{ font-size:16px; line-height:1.88; margin-top:26px }
+.app.zen .prose h2{ font-size:20px; margin-top:1.7em }
+.app.zen .actions{ margin-top:38px; max-width:420px }
+
+/* ---------------- 右下角说明 ---------------- */
+.tip-btn{
+  position:fixed; right:20px; bottom:20px; z-index:20;
+  width:34px; height:34px; border-radius:50%;
+  background:var(--accent); color:var(--on-accent);
+  font-size:13px; font-weight:600;
+  box-shadow:0 6px 20px -6px rgba(0,0,0,.35);
+}
+.sheet{
+  position:fixed; right:20px; bottom:64px; z-index:20;
+  width:326px; padding:16px 18px;
+  border-radius:13px; background:var(--surface);
+  border:1px solid var(--line);
+  box-shadow:0 20px 50px -20px rgba(0,0,0,.4);
+  display:none;
+}
+.sheet.on{ display:block }
+.sheet h3{ margin:0 0 11px; font-size:12.5px; font-weight:600; letter-spacing:-.01em }
+.sheet ol{ margin:0; padding-left:16px; font-size:11.5px; line-height:1.85; color:var(--ink-2) }
+.sheet b{ color:var(--ink); font-weight:600 }
+.sheet .q{ margin-top:12px; padding-top:11px; border-top:1px solid var(--line-2); font-size:11px; line-height:1.7; color:var(--ink-3) }
+
+/* ---------------- 设置视图（占右侧两列） ---------------- */
+.settings{ display:none; grid-column:2 / 4; overflow-y:auto; background:var(--surface) }
+.app.mode-settings .list,
+.app.mode-settings .panel{ display:none }
+.app.mode-settings .settings{ display:block }
+
+.set-inner{ padding:34px 40px 60px; max-width:860px }
+.set-h1{ margin:0; font-size:22px; font-weight:600; letter-spacing:-.022em }
+.set-sub{ margin:8px 0 26px; font-size:12.5px; line-height:1.7; color:var(--ink-2) }
+
+.set-group{
+  border:1px solid var(--line-2); border-radius:12px;
+  overflow:hidden; background:var(--surface);
+}
+.set-row{
+  display:flex; align-items:center; gap:10px;
+  padding:13px 16px; font-size:12.5px;
+  border-bottom:1px solid var(--line-2);
+}
+.set-row:last-child{ border-bottom:0 }
+.set-row .k{ color:var(--ink); font-weight:500 }
+.set-row .v{
+  margin-left:auto; display:inline-flex; align-items:center; gap:6px;
+  color:var(--ink-2); font-size:12px;
+}
+.set-row.tap{ cursor:pointer; transition:background 120ms }
+.set-row.tap:hover{ background:var(--surface-2) }
+.set-star{ margin-top:26px; font-size:11px; line-height:1.8; color:var(--ink-3) }
+
+@media (max-width:1180px){
+  .app{ grid-template-columns:196px minmax(0,1fr) 352px }
+  .app.zen{ grid-template-columns:196px 0px minmax(0,1fr) }
+  .set-inner{ padding:30px 32px 50px }
+}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- 一级 -->
+  <aside class="nav">
+    <div class="brand">
+      <i>A</i>
+      <div>
+        <b>资料库</b><br>
+        <span>archive</span>
+      </div>
+    </div>
+
+    <button class="nav-item" data-cat="全部"><span class="sw"></span><span>全部</span><span class="num">12</span></button>
+    <button class="nav-item on" data-cat="技能知识"><span class="sw"></span><span>技能知识</span><span class="num">5</span></button>
+    <button class="nav-item" data-cat="软件包"><span class="sw"></span><span>软件包</span><span class="num">3</span></button>
+    <button class="nav-item" data-cat="资源"><span class="sw"></span><span>资源</span><span class="num">4</span></button>
+    <button class="nav-item" data-cat="设计灵感"><span class="sw"></span><span>设计灵感</span><span class="num">2</span></button>
+
+    <div class="nav-label">标签</div>
+    <button class="nav-item">#figma</button>
+    <button class="nav-item">#设计令牌</button>
+    <button class="nav-item">#暗色模式</button>
+
+    <div class="nav-foot">
+      <button class="nav-item"><span>搜索</span></button>
+      <button class="nav-item" id="navSettings"><span>设置</span></button>
+      <button class="nav-item"><span>回收站</span><span class="num">1</span></button>
+    </div>
+  </aside>
+
+  <!-- 二级 -->
+  <section class="list">
+    <header class="list-head">
+      <h2 id="listTitle">技能知识</h2>
+      <span class="cnt" id="listCnt">5 条</span>
+      <div class="list-search">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        搜索资料库
+      </div>
+      <button class="list-new">＋ 新建</button>
+    </header>
+
+    <div class="rows">
+      <button class="row on">
+        <div class="row-thumb">FIG</div>
+        <div class="row-main">
+          <p class="row-title">Figma 变量与设计令牌实践</p>
+          <p class="row-note">把颜色、间距、圆角抽成变量之后，跨文件跨主题的改版就变成改一处的事，而不是满项目找十六进制色值。</p>
+          <div class="row-meta"><span>技能知识</span><span class="dot">·</span><span>#figma</span><span class="dot">·</span><span>2 天前</span></div>
+        </div>
+      </button>
+
+      <button class="row">
+        <div class="row-thumb">CSS</div>
+        <div class="row-main">
+          <p class="row-title">CSS Grid 常用布局速查</p>
+          <p class="row-note">三栏、圣杯、瀑布流，记住几个 template 就能覆盖八成页面。</p>
+          <div class="row-meta"><span>技能知识</span><span class="dot">·</span><span>4 天前</span></div>
+        </div>
+      </button>
+
+      <button class="row">
+        <div class="row-thumb">SRT</div>
+        <div class="row-main">
+          <p class="row-title">Suno 提示词的结构化写法</p>
+          <p class="row-note">风格标签、年代、乐器、混音质感，四个维度各写一行，比堆形容词可控得多。</p>
+          <div class="row-meta"><span>技能知识</span><span class="dot">·</span><span>1 周前</span></div>
+        </div>
+      </button>
+
+      <button class="row">
+        <div class="row-thumb">RE</div>
+        <div class="row-main">
+          <p class="row-title">React 19 表单新写法备忘</p>
+          <p class="row-note">useActionState 和 useFormStatus 把 pending 态从手写 state 里解放出来。</p>
+          <div class="row-meta"><span>技能知识</span><span class="dot">·</span><span>2 周前</span></div>
+        </div>
+      </button>
+    </div>
+  </section>
+
+  <!-- 三级 -->
+  <section class="panel">
+    <div class="panel-head">
+      <div class="head-inner">
+        <button class="hd-btn zen-btn" id="zenBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3H3v6M15 3h6v6M15 21h6v-6M9 21H3v-6"/>
+          </svg>
+          最大化
+        </button>
+        <button class="hd-btn back-btn" id="backBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 5l-7 7 7 7"/>
+          </svg>
+          返回列表
+        </button>
+        <div class="ops">
+          <button>分享</button>
+          <button>编辑</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-scroll">
+      <div class="panel-inner">
+        <div class="meta">
+          <span class="badge">Figma</span>
+          <span>figma.com</span>
+          <span class="dot">·</span>
+          <span>技能知识</span>
+          <span class="date">2 天前</span>
+        </div>
+
+        <h1 class="title">Figma 变量与设计令牌实践</h1>
+
+        <div class="tags"><span>#figma</span><span>#设计令牌</span><span>#暗色模式</span></div>
+
+        <div class="prose">
+          <h2>为什么值得抽成变量</h2>
+          <p>颜色散落在几十个画板里，改一次品牌色就要满项目找十六进制。抽成变量之后，同一个语义名指向一处，改一处就全改完。</p>
+          <ul>
+            <li>基础色板：只描述颜色本身，命名用 <code>blue-500</code> 这种</li>
+            <li>语义变量：描述用途，命名用 <code>surface-raised</code>、<code>text-muted</code></li>
+            <li>组件里只引用语义变量，不直接碰基础色板</li>
+          </ul>
+
+          <h2>命名比数量重要</h2>
+          <p>变量一多就容易乱，命名规则要能让人不问就知道该用哪个。</p>
+          <blockquote>变量不是给设计师省事的，是给下一个接手的人省事的。</blockquote>
+          <p>一个可用的三段式：<a href="#">作用域 + 语义 + 强度</a>，比如 <code>bg-danger-subtle</code>。</p>
+
+          <pre><code>/* 基础 → 语义 → 组件，只允许单向引用 */
+--blue-500: #3b82f6;
+--text-link: var(--blue-500);
+--button-fg: var(--text-link);</code></pre>
+
+          <figure class="fig">
+            <div class="ph">Variables 面板截图</div>
+            <figcaption>图 1 · 把基础色板和语义变量分成两组，右边只放会被组件引用的</figcaption>
+          </figure>
+
+          <h2>暗色模式怎么接</h2>
+          <p>语义层已经抽象过一次，暗色只需要重新映射语义变量，组件一行都不用改。这也是当初坚持不让组件直接引用基础色板的原因。</p>
+        </div>
+
+        <div class="actions">
+          <button class="primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>
+            </svg>
+            打开 Figma 文件
+          </button>
+          <button class="icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 设置：占右侧两列，外观开关在这里 -->
+  <section class="settings" id="settingsView">
+    <div class="set-inner">
+      <h1 class="set-h1">设置</h1>
+      <p class="set-sub">账号、同步和外观。桌面端点左栏「设置」进来，点任意分类回到资料库。</p>
+
+      <div class="set-group">
+        <div class="set-row">
+          <span class="k">账号</span>
+          <span class="v">1356120739@qq.com</span>
+        </div>
+        <div class="set-row tap" id="themeRow">
+          <span class="k">外观</span>
+          <span class="v">
+            <svg id="themeIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4.2"/>
+              <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>
+            </svg>
+            <span id="themeLabel">浅色</span>
+          </span>
+        </div>
+        <div class="set-row">
+          <span class="k">存储</span>
+          <span class="v">Supabase · 新加坡</span>
+        </div>
+        <div class="set-row">
+          <span class="k">同步</span>
+          <span class="v">实时同步已连接 · 12 条</span>
+        </div>
+        <div class="set-row tap">
+          <span class="k">最近删除</span>
+          <span class="v">查看</span>
+        </div>
+      </div>
+
+      <p class="set-star">外观切换只影响这台设备，存在本地，不做云端同步。</p>
+    </div>
+  </section>
+</div>
+
+<button class="tip-btn" id="tipBtn">?</button>
+
+<div class="sheet" id="sheet">
+  <h3>这次改了什么</h3>
+  <ol>
+    <li><b>最大化</b>：详情头部左端新增按钮，点了列表整栏收起，详情占满原来二三级的位置，左导航不动。</li>
+    <li><b>返回</b>：最大化后同一个位置变成「返回列表」，选中项和滚动位置都不丢；也支持 Esc。</li>
+    <li><b>占满</b>：最大化后除左侧导航外整块铺满，只留 44px 内边距；正文 13.5→16px、标题 21→28px，行变长字号跟着上去。</li>
+    <li><b>切分类即还原</b>：最大化时点左栏任意分类，自动退回列表，不会出现点了分类看不到列表。</li>
+    <li><b>外观在设置里</b>：点左栏「设置」进入，外观开关是其中一行，和实际产品一致。</li>
+  </ol>
+  <div class="q">最大化不是持久状态，切分类或刷新都回到三栏。<br>点「?」可以关掉这块说明。</div>
+</div>
+
+<script>
+const app = document.getElementById('app');
+const zenBtn = document.getElementById('zenBtn');
+const backBtn = document.getElementById('backBtn');
+const tipBtn = document.getElementById('tipBtn');
+const sheet = document.getElementById('sheet');
+const navSettings = document.getElementById('navSettings');
+const themeRow = document.getElementById('themeRow');
+const themeLabel = document.getElementById('themeLabel');
+const themeIcon = document.getElementById('themeIcon');
+const listTitle = document.getElementById('listTitle');
+const listCnt = document.getElementById('listCnt');
+
+const SUN = '<circle cx="12" cy="12" r="4.2"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>';
+const MOON = '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>';
+
+const counts = { '全部': 12, '技能知识': 5, '软件包': 3, '资源': 4, '设计灵感': 2 };
+
+const applyTheme = (dark) => {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  themeLabel.textContent = dark ? '深色' : '浅色';
+  themeIcon.innerHTML = dark ? MOON : SUN;
+};
+
+zenBtn.addEventListener('click', () => app.classList.add('zen'));
+backBtn.addEventListener('click', () => app.classList.remove('zen'));
+tipBtn.addEventListener('click', () => sheet.classList.toggle('on'));
+
+/* 外观开关在设置里，点一下切换 */
+themeRow.addEventListener('click', () => {
+  applyTheme(document.documentElement.dataset.theme !== 'dark');
+});
+
+/* 点设置：进设置视图，顺手退出最大化 */
+navSettings.addEventListener('click', () => {
+  app.classList.remove('zen');
+  app.classList.add('mode-settings');
+  navSettings.classList.add('on');
+  document.querySelectorAll('.nav-item[data-cat]').forEach((b) => b.classList.remove('on'));
+});
+
+/* 点任意分类：既退出设置，也退出最大化 —— 不然点了分类看不到列表 */
+document.querySelectorAll('.nav-item[data-cat]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const cat = btn.dataset.cat;
+    app.classList.remove('mode-settings', 'zen');
+    navSettings.classList.remove('on');
+    document.querySelectorAll('.nav-item[data-cat]').forEach((b) => b.classList.toggle('on', b === btn));
+    listTitle.textContent = cat;
+    listCnt.textContent = `${counts[cat] ?? 0} 条`;
+  });
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') app.classList.remove('zen');
+});
+
+/* 点列表换一条，最大化状态下保持最大化 */
+document.querySelectorAll('.row').forEach((row) => {
+  row.addEventListener('click', () => {
+    document.querySelectorAll('.row').forEach((r) => r.classList.remove('on'));
+    row.classList.add('on');
+  });
+});
+
+/* 截图和分享用：?zen=1 / ?theme=dark / ?settings=1 直接进对应状态 */
+const qs = new URLSearchParams(location.search);
+if (qs.has('zen')) app.classList.add('zen');
+if (qs.has('settings')) {
+  app.classList.add('mode-settings');
+  navSettings.classList.add('on');
+  document.querySelectorAll('.nav-item[data-cat]').forEach((b) => b.classList.remove('on'));
+}
+if (qs.get('theme') === 'dark') applyTheme(true);
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+# ---- 系统 / 编辑器 ----
+.DS_Store
+Thumbs.db
+*.log
+
+# ---- 智能体本地状态（不随代码走）----
+.workbuddy/
+
+# ---- 前端 ----
+node_modules/
+app/node_modules/
+dist/
+app/dist/
+dist-ssr/
+.wrangler/
+app/.wrangler/
+.env.local
+.env.*.local
+
+# ---- 安卓构建产物 ----
+app/android/.gradle/
+app/android/build/
+app/android/app/build/
+app/android/local.properties
+app/android/capacitor-cordova-android-plugins/
+app/android/app/src/main/assets/public/
+app/android/app/src/main/assets/capacitor.config.json
+app/android/app/src/main/assets/capacitor.plugins.json
+app/android/app/src/main/res/xml/config.xml
+*.iml
+.idea/
+
+# ---- 发布签名（单独备份，绝不入库）----
+*.jks
+*.keystore
+keystore.properties

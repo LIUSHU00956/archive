@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色主题下 .app 的 background 是 #111114，系统栏跟着一起变深 -->
+    <color name="chrome_bg">#111114</color>
+</resources>

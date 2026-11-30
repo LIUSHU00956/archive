@@ -1,0 +1,30 @@
+name = "archive-hub"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# 写死账号 ID：省掉 wrangler 启动时查 /memberships 那一步。
+# 项目用的 API Token 只给了 Account 级权限，没有 User->Memberships:Read，
+# 不写这一行会报 Authentication error [code: 10000] 卡在第一步。
+account_id = "ca3b196d91d8792fc8f137da371459b6"
+
+# 第一条：每 2 小时抓一轮热点写进 Supabase，本身也就是外部心跳，
+#         让免费版项目永远不会碰到「连续 7 天无请求」被暂停。
+# 第二条：每周日 23:07（北京时间）把 items 全表导出成 JSON 存进 R2，滚动留 12 份。
+#         15 点是奇数小时，和上面 */2 的偶数小时不撞。
+[triggers]
+crons = [
+  "7 */2 * * *",
+  "7 15 * * SUN",
+]
+
+# 备份桶。bucket_name 必须先在 Cloudflare 后台建好（R2 → Create bucket），
+# 名字不一致或没建，deploy 会直接报 bucket 不存在。
+[[r2_buckets]]
+binding = "BACKUP"
+bucket_name = "archive-backup"
+
+[vars]
+SUPABASE_URL = "https://aqyefgsdwifmacwekoph.supabase.co"
+
+[observability]
+enabled = true

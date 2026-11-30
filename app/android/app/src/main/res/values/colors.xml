@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- cap add 中途被打断，colors.xml 没生成，这里补齐（styles.xml 引用了这三个） -->
+    <color name="colorPrimary">#0e0e10</color>
+    <color name="colorPrimaryDark">#ffffff</color>
+    <color name="colorAccent">#0e0e10</color>
+
+    <!-- 状态栏 / 导航栏底色：必须等于网页 .app 的 background（surface 变量），
+         否则手机上会出现「中间白、上下灰」的分层。深色由 values-night 覆盖。
+         注意 XML 注释里不能出现两个连字符，别写成 CSS 变量名。 -->
+    <color name="chrome_bg">#ffffff</color>
+</resources>

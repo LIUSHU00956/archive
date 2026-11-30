@@ -1,0 +1,77 @@
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "tnum";
+  transition: background 0.3s ease, color 0.3s ease;
+  overscroll-behavior-y: none;
+}
+
+button {
+  font-family: inherit;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+input,
+textarea {
+  font-family: inherit;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  min-width: 0;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--ink-3);
+}
+
+::selection {
+  background: var(--fill-2);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 手机上内容铺满整屏：露出身体底色的地方（回弹、安全区、状态栏下沿）
+   要和页面同色，否则上下会出现一条 --bg 的灰边。
+   桌面端保留 --bg，那是卡片外面那圈留白。 */
+@media (max-width: 899px) {
+  body {
+    background: var(--surface);
+  }
+}

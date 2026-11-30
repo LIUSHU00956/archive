@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- 状态栏/地址栏着色：跟 .app 的 background（--surface）一致，
+         不然手机会出现「中间白、上下灰」 -->
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)" />
+    <title>Archive · 个人资料库</title>
+
+    <!-- 标签页图标：直接用设计稿山峰素材等比缩小（深色模式靠 SVG 内的
+         prefers-color-scheme 换反白墨；ICO/PNG 兜底只带墨色）。
+         素材线很细，16px 下偏淡，想要更清楚就调 ops/brand/build.py 里的
+         FAVICON_RATIO / FAVICON_PLATE 后重跑。 -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <meta name="apple-mobile-web-app-title" content="Archive" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
