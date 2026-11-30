@@ -2,8 +2,9 @@
 """
 从设计源文件生成网页/App 所需的全套品牌资产。
 
-源文件（不放进仓库，按需从设计目录取）：
+源文件（随仓库一起走，放在 design/source/）：
   Archive-07-山峰图标.svg   山峰图形（1024×1024 画布，实际内容 818×347）
+  Archive-04-横排版.svg     山 + Archive 横排（1500×1000 画布，用于侧栏 logo）
 
 为什么图标用「线条山」而不是页面里那幅手绘线稿（历史方案，现在默认不用）：
   原作是手绘细线 + 内部排线，缩到 16px 线条直接消失；把线稿加粗到能看见，
@@ -30,9 +31,14 @@ import pathlib
 import subprocess
 import struct
 
-SRC_DIR = pathlib.Path("/Users/v_shulsliu/Doubao/chats/2026-11-26/new-chat/Archive-Logo")
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+# 设计源文件优先用仓库内的 design/source/；老机器上还留着原始设计目录就兜底用它
+_LOCAL_SRC = ROOT / "design/source"
+_OPS_SRC = pathlib.Path("/Users/v_shulsliu/Doubao/chats/2026-11-26/new-chat/Archive-Logo")
+SRC_DIR = _LOCAL_SRC if _LOCAL_SRC.is_dir() else _OPS_SRC
+
 PUB = ROOT / "app/public"
 BRAND = PUB / "brand"
 TMP = pathlib.Path("/tmp/archive-brand-build")

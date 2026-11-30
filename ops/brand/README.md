@@ -1,13 +1,15 @@
 # 品牌资产（logo / 图标）
 
-源文件在设计稿目录里（不进仓库）：
+源文件在 `design/source/`：
 
 ```
-~/Doubao/chats/2026-11-26/new-chat/Archive-Logo/
+design/source/
   Archive-07-山峰图标.svg      山峰，1024×1024 画布，内容实际 818×347
   Archive-04-横排版.svg        山 + Archive 横排，1500×1000 画布
-  Archive-01-主标-竖版.svg     竖排主标
 ```
+
+（更早一版是放在 `~/Doubao/chats/.../Archive-Logo/` 里的，脚本仍兼容那个位置；
+仓库内的优先，换机器不用再找设计目录。）
 
 这些 SVG 都是**单条 path**（手绘描边被矢量化后的轮廓），所以不能靠改结构拆分山形和字，
 只能算内容边界再裁 viewBox。
