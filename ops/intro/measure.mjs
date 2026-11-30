@@ -18,7 +18,7 @@ await send("Emulation.setDeviceMetricsOverride",{width:1080,height:1440,deviceSc
 await send("Page.navigate",{url},sessionId); await sleep(1500);
 const r = await send("Runtime.evaluate",{expression:`JSON.stringify({
   scrollH: document.documentElement.scrollHeight,
-  blocks: [...document.querySelectorAll(".page > *, .phone")].map(e=>({c:e.className||e.tagName, top:Math.round(e.getBoundingClientRect().top), bottom:Math.round(e.getBoundingClientRect().bottom)}))
+  blocks: [...document.querySelectorAll(".page > *, .phone, .browser, .quote, .callouts")].map(e=>({c:e.className||e.tagName, top:Math.round(e.getBoundingClientRect().top), bottom:Math.round(e.getBoundingClientRect().bottom)}))
 })`},sessionId);
 console.log(JSON.parse(r.result.value));
 ws.close(); chrome.kill(); process.exit(0);

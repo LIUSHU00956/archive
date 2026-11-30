@@ -4,9 +4,12 @@
 
 | 文件 | 内容 | 成品 |
 |---|---|---|
-| `p-all.html` | 总览：桌面 + 手机两张实拍并置，四个卖点 | `01-overview.png` |
-| `p-web.html` | 网页版：三栏结构 + 三处标注 | `02-web.png` |
-| `p-app.html` | 安卓版：三部手机扇形排开 | `03-android.png` |
+| `p-all.html` | 总览：桌面 + 手机两张实拍并置，六个卖点（AI 拆解 / 热点直取领衔） | `01-overview.png` |
+| `p-web.html` | 网页版：三栏结构 + 三处标注 + 七个卖点 | `02-web.png` |
+| `p-app.html` | 安卓版：三部手机扇形排开，六个卖点 | `03-android.png` |
+| — | 三张竖排拼成的长图（1080×4320） | `04-long.png`（2x 母版 `04-long@2x.png`） |
+
+标题下不放 kicker 小字（用户明确要求去掉），正文直接从大标题开始。
 
 版式统一走 `theme.css`：纸色 `#f5f4f0`、墨色 `#1a1a17`、`1px` 发丝线、四角十字标记、宋体大标题 + 等宽小标签。
 所有文字都是 HTML 文本（不是图片），改文案直接改 HTML 再渲染即可。
@@ -26,6 +29,21 @@ node ops/intro/shoot.mjs
 node ops/intro/render.mjs "file://$PWD/ops/intro/p-all.html" design/intro/01-overview.png
 node ops/intro/render.mjs "file://$PWD/ops/intro/p-web.html" design/intro/02-web.png
 node ops/intro/render.mjs "file://$PWD/ops/intro/p-app.html" design/intro/03-android.png
+
+# 4) 拼长图（三张竖排；顺手擦掉接缝处重复的四角十字）
+python3 - <<'PY'
+from PIL import Image, ImageDraw
+ims = [Image.open(f"design/intro/0{i}-{'overview' if i==1 else 'web' if i==2 else 'android'}.png").convert("RGB") for i in (1,2,3)]
+w, h = ims[0].size
+long = Image.new("RGB", (w, h*3), (245,244,240))
+for i, im in enumerate(ims): long.paste(im, (0, i*h))
+d = ImageDraw.Draw(long)
+for seam in (h, 2*h):
+    for cy in (seam-63, seam+63):
+        for cx in (63, w-63): d.rectangle((cx-30, cy-30, cx+30, cy+30), fill=(245,244,240))
+long.save("design/intro/04-long@2x.png", optimize=True)
+long.resize((1080, h*3//2), Image.LANCZOS).save("design/intro/04-long.png", optimize=True)
+PY
 ```
 
 `render.mjs` 用 CDP 固定视口 1080×1440、`deviceScaleFactor=2`（导出 2160×2880），

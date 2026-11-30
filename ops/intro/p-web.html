@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="theme.css">
 <style>
-  h1 { font-size: 68px; }
-  .browser { margin-top: 32px; }
+  h1 { font-size: 68px; margin-top: 44px; }
+  .browser { margin-top: 34px; }
   .callouts {
     display: grid; grid-template-columns: 250px 1fr 330px; gap: 34px;
     margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line);
   }
-  .feats { margin-top: 26px; }
+  .feats { margin-top: 28px; grid-template-columns: repeat(2, 1fr); column-gap: 56px; row-gap: 20px; }
   .foot { margin-top: auto; }
-  .lede { max-width: 780px; }
+  .lede { max-width: 800px; }
 </style>
 </head>
 <body>
@@ -24,9 +24,8 @@
     <div class="meta"><span>网页版</span><span>Web</span><span>2026.11</span></div>
   </div>
 
-  <div class="kicker">浏览器里的一张桌子，不用装任何东西</div>
   <h1>分类、列表、正文，<br>同屏一起读完。</h1>
-  <p class="lede">左栏是分类，中栏是清单，右栏就是正文。点开一条不跳页，改完随手保存；搜索框打字即刻过滤，深浅色跟着系统走。</p>
+  <p class="lede">左栏是分类，中栏是清单，右栏是正文；没选中任何一条时，右栏换成每两小时更新一次的热榜。点开一条不跳页，改完随手保存。</p>
 
   <div class="browser">
     <div class="bar">
@@ -43,10 +42,11 @@
     <div class="callout"><span class="num">03</span><span class="txt"><b>正文</b><br>右栏直接出全文，编辑就地改，不用来回切</span></div>
   </div>
 
-  <div class="feats three">
-    <div class="feat"><span class="n">04</span><h3>即时搜索</h3><p>标题、正文、标签一起搜，边打边过滤，不用回车。</p></div>
-    <div class="feat"><span class="n">05</span><h3>链接失效也不怕</h3><p>网页正文连排版存成 HTML 原件，随时在页内重新打开。</p></div>
-    <div class="feat"><span class="n">06</span><h3>深浅两副面孔</h3><p>白天是纸，夜里是墨；跟着系统切换，不用手动调。</p></div>
+  <div class="feats">
+    <div class="feat"><span class="n">04</span><h3>热点直取</h3><p>36氪 / IT之家 / 少数派，两小时一刷；看中了点一下，直接带到新建页。</p></div>
+    <div class="feat"><span class="n">05</span><h3>AI 拆解</h3><p>粘一段内容进去，标题、正文、分类、标签先由模型认一遍，你只负责改错。</p></div>
+    <div class="feat"><span class="n">06</span><h3>即时搜索</h3><p>标题、正文、标签一起搜，边打边过滤，不用按回车。</p></div>
+    <div class="feat"><span class="n">07</span><h3>链接失效也不怕</h3><p>网页正文连排版存成 HTML 原件，随时在页内重新打开。</p></div>
   </div>
 
   <div class="foot">

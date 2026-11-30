@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="theme.css">
 <style>
-  .stage { position: relative; flex: 1; margin-top: 30px; }
-  .stage .browser { position: absolute; left: 0; top: 10px; width: 722px; }
-  .stage .phone { position: absolute; right: 4px; bottom: 14px; width: 268px; transform: rotate(-3deg); }
-  .stage .quote { position: absolute; left: 0; bottom: 74px; width: 400px; }
-  .feats { padding-top: 26px; border-top: 1px solid var(--line); }
-  .foot { margin-top: 24px; }
+  h1 { margin-top: 44px; }
+  .stage { position: relative; flex: 1; margin-top: 26px; }
+  .stage .browser { position: absolute; left: 0; top: 6px; width: 690px; }
+  .stage .phone { position: absolute; right: 0; bottom: 22px; width: 280px; transform: rotate(-3deg); }
+  .stage .quote { position: absolute; left: 0; bottom: 56px; width: 380px; }
+  .feats { padding-top: 22px; border-top: 1px solid var(--line); grid-template-columns: repeat(3, 1fr); row-gap: 18px; }
+  .feats .feat h3 { font-size: 15.5px; }
+  .feats .feat p { font-size: 12px; line-height: 1.62; }
+  .foot { margin-top: 22px; }
 </style>
 </head>
 <body>
@@ -21,9 +24,8 @@
     <div class="meta"><span>个人收藏夹</span><span>Web + Android</span><span>2026.11</span></div>
   </div>
 
-  <div class="kicker">收 · 拆 · 存 — 一件只给自己用的档案工具</div>
   <h1>把看过的东西，<br>收成一间自己的档案馆。</h1>
-  <p class="lede">贴一条链接、一段文字，或者整页 HTML —— 标题、正文、分类、标签自动分好。手机和网页共用一份数据，收进来就不用再管它。</p>
+  <p class="lede">贴一条链接、一段文字或整页 HTML：AI 先拆出标题、正文、分类和标签，再连排版一起存档。旁边还有一份两小时一刷的热榜，看到合眼缘的就收进来。</p>
 
   <div class="stage">
     <div class="browser">
@@ -46,10 +48,12 @@
   </div>
 
   <div class="feats">
-    <div class="feat"><span class="n">01</span><h3>自动拆解</h3><p>贴链接或一段话，标题、正文、标签自己分好，网盘提取码也认。</p></div>
-    <div class="feat"><span class="n">02</span><h3>全页存档</h3><p>网页正文连排版存成 HTML 原件，链接失效了照样能翻。</p></div>
-    <div class="feat"><span class="n">03</span><h3>双端同库</h3><p>手机和网页共用一份数据，改一处，另一边立刻是新的。</p></div>
-    <div class="feat"><span class="n">04</span><h3>纸感界面</h3><p>取档案的纸与墨：细线、留白，不用渐变。</p></div>
+    <div class="feat"><span class="n">01</span><h3>AI 拆解</h3><p>贴一整段乱糟糟的内容，标题、正文、分类、标签由模型认出来，认错改一次就行。</p></div>
+    <div class="feat"><span class="n">02</span><h3>热点直取</h3><p>36氪 / IT之家 / 少数派，每两小时刷一次，看到合眼缘的当场收进档案。</p></div>
+    <div class="feat"><span class="n">03</span><h3>全页存档</h3><p>网页正文连排版存成 HTML 原件，链接失效了照样能翻。</p></div>
+    <div class="feat"><span class="n">04</span><h3>双端同库</h3><p>手机和网页共用一份数据，改一处，另一边立刻是新的。</p></div>
+    <div class="feat"><span class="n">05</span><h3>即时搜索</h3><p>标题、正文、标签一起搜，边打边过滤，不用按回车。</p></div>
+    <div class="feat"><span class="n">06</span><h3>纸感界面</h3><p>取档案的纸与墨：细线、留白，不用渐变。</p></div>
   </div>
 
   <div class="foot">

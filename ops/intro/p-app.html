@@ -4,18 +4,19 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="theme.css">
 <style>
-  h1 { font-size: 68px; }
+  h1 { font-size: 68px; margin-top: 44px; }
   .stage {
-    position: relative; flex: 1; margin-top: 26px;
-    display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px;
+    position: relative; flex: 1; margin-top: 22px;
+    display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px;
   }
   .stage .phone { position: relative; }
-  .stage .phone.l { width: 284px; margin-right: -44px; transform: rotate(-5.5deg) translateY(-18px); z-index: 1; }
-  .stage .phone.c { width: 312px; z-index: 3; }
-  .stage .phone.r { width: 284px; margin-left: -44px; transform: rotate(5.5deg) translateY(-18px); z-index: 2; }
-  .stage .phone { box-shadow: 0 36px 60px -26px rgba(26, 26, 23, 0.34), 0 2px 10px rgba(26, 26, 23, 0.07); }
-  .feats { padding-top: 24px; border-top: 1px solid var(--line); }
-  .foot { margin-top: 24px; }
+  .stage .phone.l { width: 272px; margin-right: -42px; transform: rotate(-5.5deg) translateY(-16px); z-index: 1; }
+  .stage .phone.c { width: 300px; z-index: 3; }
+  .stage .phone.r { width: 272px; margin-left: -42px; transform: rotate(5.5deg) translateY(-16px); z-index: 2; }
+  .feats { padding-top: 20px; border-top: 1px solid var(--line); grid-template-columns: repeat(3, 1fr); row-gap: 18px; }
+  .feats .feat h3 { font-size: 15.5px; }
+  .feats .feat p { font-size: 12px; line-height: 1.62; }
+  .foot { margin-top: 20px; }
 </style>
 </head>
 <body>
@@ -27,9 +28,8 @@
     <div class="meta"><span>安卓版</span><span>Android</span><span>2026.11</span></div>
   </div>
 
-  <div class="kicker">装一次，长期不用管 — 一个安静的 APK</div>
   <h1>三个界面，<br>一只手就够。</h1>
-  <p class="lede">资料库、正文、录入都在拇指够得到的地方。返回靠右滑，网页原件在应用里直接打开，不用再跳浏览器。</p>
+  <p class="lede">资料库、正文、录入都在拇指够得到的地方：贴一段内容 AI 先拆一遍，热点两小时一刷，看到就收；返回靠右滑，网页原件在应用里直接打开。</p>
 
   <div class="stage">
     <div class="phone l"><div class="scr"><img src="shots/m-capture-filled.png" alt=""></div></div>
@@ -38,10 +38,12 @@
   </div>
 
   <div class="feats">
-    <div class="feat"><span class="n">01</span><h3>手势返回</h3><p>右滑或系统返回键都能退回上一层，退到首页才离开应用。</p></div>
-    <div class="feat"><span class="n">02</span><h3>原件内看</h3><p>存下来的网页在应用里直接读，有返回键，不再跳外部浏览器。</p></div>
-    <div class="feat"><span class="n">03</span><h3>双端同库</h3><p>和网页版共用一份数据，手机改完，电脑刷新就是新的。</p></div>
-    <div class="feat"><span class="n">04</span><h3>3.3 MB</h3><p>Android 5.1 起，装完即用；没有账号体系以外的多余权限。</p></div>
+    <div class="feat"><span class="n">01</span><h3>AI 拆解</h3><p>贴一段内容，标题、正文、分类、标签由模型认出来，认错了改一次就好。</p></div>
+    <div class="feat"><span class="n">02</span><h3>热点直取</h3><p>36氪 / IT之家 / 少数派，两小时一刷，看到合眼缘的当场收下。</p></div>
+    <div class="feat"><span class="n">03</span><h3>原件内看</h3><p>存下来的网页在应用里直接读，有返回键，不再跳外部浏览器。</p></div>
+    <div class="feat"><span class="n">04</span><h3>手势返回</h3><p>右滑或系统返回键都能退回上一层，退到首页才离开应用。</p></div>
+    <div class="feat"><span class="n">05</span><h3>双端同库</h3><p>和网页版共用一份数据，手机改完，电脑刷新就是新的。</p></div>
+    <div class="feat"><span class="n">06</span><h3>3.3 MB</h3><p>Android 5.1 起，装完即用；没有账号体系以外的多余权限。</p></div>
   </div>
 
   <div class="foot">
