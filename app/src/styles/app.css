@@ -1278,6 +1278,56 @@
   font-weight: 600;
 }
 
+/* 「最近删除」整格的收纳开关（只在手机端出现）：标题变成按钮，点一下展开列表。
+   这一格平时没什么可看的，展开状态记在组件里，进页面默认收起。 */
+.trash-head-left,
+.trash-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trash-head-left {
+  cursor: default;
+}
+
+.trash-chev {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform 0.18s ease;
+}
+
+.trash-chev.up {
+  transform: rotate(180deg);
+}
+
+.trash-panel.folded {
+  padding-bottom: 15px;
+}
+
+/* 收藏这一行是入口，不是只读信息：整行可点，右边给个箭头 */
+.settings-link {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-link-v {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 入口行的箭头：chevron 默认朝下，转 -90° 变成「往右去」 */
+.row-chev {
+  flex: none;
+  color: var(--ink-3);
+  transform: rotate(-90deg);
+}
+
 .trash-acts {
   display: flex;
   flex: none;
@@ -3136,6 +3186,12 @@
 }
 
 /* ---------- 收藏列表 ---------- */
+
+/* 收藏二级页（手机端从「我的」进来）：返回行自己带了状态栏留白，
+   下面这个 page-head 就不能再垫一次，否则顶上会空出一大块 */
+.saved-page .page-head {
+  padding-top: 4px;
+}
 
 .saved-empty {
   padding: 64px 0;

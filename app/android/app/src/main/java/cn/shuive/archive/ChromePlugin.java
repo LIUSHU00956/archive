@@ -4,6 +4,7 @@ import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.view.Window;
+import android.webkit.WebView;
 
 import androidx.core.view.WindowCompat;
 
@@ -46,6 +47,23 @@ public class ChromePlugin extends Plugin {
                  * 就是系统白 —— 深色模式下底部一条白边，改多少次导航栏颜色都没用。
                  */
                 window.setBackgroundDrawable(new ColorDrawable(barColor));
+
+                /**
+                 * 最后一层：WebView 自己的画布底色。
+                 *
+                 * 从 Android 15 起系统会把页面铺到手势条底下，Chromium 又把
+                 * 那条安全区从「布局视口」里让出去 —— 于是屏幕最底下那一条
+                 * 不属于网页，也不属于系统导航栏（导航栏已经透明了），
+                 * 而是 WebView 漏出来的画布，默认纯白。深色模式下怎么改
+                 * 导航栏颜色都没反应，因为那块像素压根不是导航栏。
+                 *
+                 * 跟着主题一起刷，这条白边才彻底消失；顺带让冷启动那半秒
+                 * 的白闪也变成当前主题的底色。
+                 */
+                WebView webView = getBridge().getWebView();
+                if (webView != null) {
+                    webView.setBackgroundColor(barColor);
+                }
 
                 // 系统会给导航栏叠一层半透明遮罩，跟主题色叠出来是另一个色，关掉
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

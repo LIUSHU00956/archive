@@ -160,9 +160,10 @@ export function LibraryPage({
         </h1>
       </header>
 
-      {/* 分类模块，后面接两个非分类的入口：窗口（热点）和收藏。
-          窗口是「今天外面在讲什么」，收藏是「我打算之后读」，
-          两者都不属于资料库的任何一类，所以放在分类之后单独成格。 */}
+      {/* 分类模块，后面接一个非分类的入口：窗口（热点）。
+          窗口是「今天外面在讲什么」，不属于资料库的任何一类，所以放在分类之后单独成格。
+          收藏不在这里：它是「我自己存的东西」，手机上从「我的」进二级页看，
+          塞进分类条只会被挤到第二行。 */}
       <div className="chips" role="tablist">
         {TABS.map((t) => (
           <button
@@ -188,17 +189,6 @@ export function LibraryPage({
         >
           窗口
         </button>
-        {saved.length > 0 ? (
-          <button
-            role="tab"
-            aria-selected={shelf === "saved"}
-            className={`chip ${shelf === "saved" ? "on" : ""}`}
-            onClick={() => onShelf("saved")}
-          >
-            收藏
-            <span className="chip-num">{saved.length}</span>
-          </button>
-        ) : null}
       </div>
 
       {shelf === "hot" ? (

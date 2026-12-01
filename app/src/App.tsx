@@ -6,6 +6,7 @@ import { DetailPage } from "./pages/DetailPage";
 import { CapturePage } from "./pages/CapturePage";
 import { SearchPage } from "./pages/SearchPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { SavedPage } from "./pages/SavedPage";
 import { AuthPage } from "./pages/AuthPage";
 import { SharedPage } from "./pages/SharedPage";
 import { HotPanel } from "./components/HotPanel";
@@ -25,7 +26,7 @@ import type { HotItem } from "./lib/hot";
 import type { Shelf } from "./pages/LibraryPage";
 import { CATEGORIES } from "./lib/types";
 
-type View = "library" | "detail" | "capture" | "search" | "settings";
+type View = "library" | "detail" | "capture" | "search" | "settings" | "saved";
 
 /**
  * 历史快照：每进一层就 push 一条，手机上「侧滑返回 / 系统返回键」就是浏览器后退，
@@ -53,7 +54,7 @@ export default function App() {
   });
   const [view, setView] = useState<View>(() => {
     const v = new URLSearchParams(location.search).get("view");
-    const allowed: View[] = ["library", "detail", "capture", "search", "settings"];
+    const allowed: View[] = ["library", "detail", "capture", "search", "settings", "saved"];
     return allowed.includes(v as View) ? (v as View) : "library";
   });
   const [items, setItems] = useState<Item[]>(() => cachedItems());
@@ -220,6 +221,11 @@ export default function App() {
         const s = navRef.current;
         if (s.view === "search" || (s.view === "capture" && !s.editId)) {
           go({ view: "library" }, "replace", 0);
+          return true;
+        }
+        // 收藏是从「我的」点进来的二级页，退回去落在「我的」才符合来的路径
+        if (s.view === "saved") {
+          goBack({ view: "settings" });
           return true;
         }
         if (s.view === "detail" || s.view === "capture") {
@@ -499,11 +505,30 @@ export default function App() {
           email={email}
           theme={theme}
           count={items.length}
+          savedCount={saved.length}
+          desk={desk}
           onTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
           onSignOut={handleSignOut}
           onRefresh={() => void refresh()}
           onRestored={() => void refresh()}
+          onOpenSaved={() => {
+            // 桌面左栏本来就有「收藏」，别再压一层二级页；手机上才需要新的一层
+            if (desk) {
+              setShelf("saved");
+              go({ view: "library" });
+            } else {
+              go({ view: "saved" });
+            }
+          }}
           onToast={showToast}
+        />
+      ) : null}
+
+      {view === "saved" ? (
+        <SavedPage
+          items={saved}
+          onBack={() => goBack({ view: "settings" })}
+          onRemove={(id) => void removeSaved(id)}
         />
       ) : null}
     </>
@@ -604,7 +629,7 @@ export default function App() {
             新建
           </button>
           <button
-            className={view === "settings" ? "on" : ""}
+            className={view === "settings" || view === "saved" ? "on" : ""}
             onClick={() => go({ view: "settings" })}
           >
             <Icon name="user" size={19} />
