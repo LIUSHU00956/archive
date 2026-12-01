@@ -91,8 +91,16 @@ function parseDate(raw) {
   return Number.isNaN(dt.getTime()) ? null : dt;
 }
 
-/** 标准 RSS 2.0（36氪 / IT之家 都是这个结构），一个解析器通吃 */
+/** 标准 RSS 2.0 或 Atom（36氪 / IT之家 都是 RSS 2.0 结构），一个解析器通吃 */
 function parseRss(xml, source, prefix, cap) {
+  // 先确认拿到的是 XML 而不是防护页。
+  // 之前少了这一步：从 Cloudflare 出口请求 36氪 拿到一张 HTML 落地页，
+  // 状态码 200、解析结果 0 条、也不抛异常，于是 hub_runs 里连续三次
+  // 「36kr: 0, errors: []」，完全看不出是抓取失败了。
+  if (!/<(rss|feed|channel)[\s>]/i.test(xml.slice(0, 600))) {
+    const head = xml.slice(0, 80).replace(/\s+/g, " ");
+    throw new Error(`${source}: not xml (${head})`);
+  }
   return blocks(xml, "item")
     .slice(0, cap)
     .map((b, i) => {
@@ -127,13 +135,39 @@ async function fromSspai() {
 /**
  * 36氪：RSS 30 条，商业 / 融资 / 产业视角。
  * 注意必须带 www —— 裸域 36kr.com/feed 返回的是一张 HTML 落地页，不是 XML。
+ *
+ * 从 Cloudflare 出口请求偶尔会吃到防护页（200 + HTML），所以这里三路兜底：
+ * 两个域名各试一次，都不行再走 Jina 换一条出口线路。
  */
 async function from36kr() {
-  const res = await fetch("https://www.36kr.com/feed", {
-    headers: { "user-agent": UA, accept: "application/rss+xml,text/xml,*/*" },
-  });
-  if (!res.ok) throw new Error(`36kr ${res.status}`);
-  return parseRss(await res.text(), "36氪", "kr", 30);
+  const errors = [];
+  for (const url of ["https://www.36kr.com/feed", "https://36kr.com/feed"]) {
+    try {
+      const res = await fetch(url, {
+        headers: { "user-agent": UA, accept: "application/rss+xml,text/xml,*/*" },
+      });
+      if (!res.ok) throw new Error(`${url} ${res.status}`);
+      const items = parseRss(await res.text(), "36氪", "kr", 30);
+      if (items.length) return items;
+      throw new Error(`${url} 0 items`);
+    } catch (e) {
+      errors.push(e?.message ?? String(e));
+    }
+  }
+
+  try {
+    const res = await fetch("https://r.jina.ai/https://www.36kr.com/feed", {
+      headers: { accept: "text/xml,text/plain,*/*", "x-return-format": "text", "user-agent": UA },
+    });
+    if (!res.ok) throw new Error(`jina ${res.status}`);
+    const items = parseRss(await res.text(), "36氪", "kr", 30);
+    if (items.length) return items;
+    errors.push("jina 0 items");
+  } catch (e) {
+    errors.push(`jina ${e?.message ?? e}`);
+  }
+
+  throw new Error(errors.join(" | ").slice(0, 200));
 }
 
 /** IT之家：RSS 60 条（取前 30），硬件 / 新品 / 科技新闻密度最高 */

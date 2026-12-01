@@ -1,8 +1,13 @@
 import { supabase } from "./supabase";
+import { judge, scoreOf, pickBest, HOT_TOTAL, type Topic } from "./hotRules";
 
 /**
- * 热点候选池：由 Cloudflare Worker 定时抓取写入 hot_items，
- * 这里只读。前端不直接访问 workers.dev —— 那个域名在国内经常连不上。
+ * 热点候选池：由 Cloudflare Worker 定时抓取写入 hot_items，这里只读。
+ * 前端不直接访问 workers.dev —— 那个域名在国内经常连不上。
+ *
+ * 这一层的职责是「怎么挑」，不是「能不能进」：准入由 hotRules 的四道闸门决定。
+ * 所以库里存着的旧数据（未过滤时代抓的）读出来也会被同一套规则筛掉，
+ * 不需要等 7 天自然淘汰。
  */
 
 export interface HotItem {
@@ -11,6 +16,8 @@ export interface HotItem {
   url: string;
   source: string;
   category: string;
+  /** 六分类：AI / 机器人 / 硬件 / 互联网 / 前沿 / 产业 */
+  topic?: Topic;
   publishedAt: string | null;
 }
 
@@ -23,21 +30,28 @@ interface Row {
   published_at: string | null;
 }
 
-/** v3：换源（36氪 / IT之家 / 少数派），旧缓存里的 V2EX、HN 要作废 */
-const CACHE_KEY = "archive.hot.cache.v3";
+/** v4：加了 topic 字段与过滤，旧缓存（v3 的 18 条）要作废 */
+const CACHE_KEY = "archive.hot.cache.v4";
 const TTL = 15 * 60 * 1000;
 /** 表没建、网络断了，10 分钟内不再重试，避免每次切分类都打一次空请求 */
 const RETRY_AFTER = 10 * 60 * 1000;
 let failedAt = 0;
 
-/**
- * 每个源各取 PER_SOURCE 条，再按「36氪 → IT之家 → 少数派」轮流排。
- *
- * 为什么不一次按时间倒序取 7 条：各家发帖密度差得远，纯时间序会让最活跃那家霸屏
- * （之前用 HN 时，前 7 条全是英文，少数派一条都进不来）。按源取 + 交错能保证三家都露脸。
- */
 const SOURCES = ["36氪", "IT之家", "少数派"] as const;
-const PER_SOURCE = 6;
+
+/**
+ * 每源取多少条去「应试」。
+ * 以前取 6 条直接展示，导致过筛后经常不足；现在多取 20 条交给规则挑。
+ */
+const PER_SOURCE = 20;
+
+/** 热搜只看两天内的。再往前就是旧闻，翻了也没意义 */
+const WINDOW = 48 * 3600 * 1000;
+
+interface Judged extends HotItem {
+  score: number;
+  topic: Topic;
+}
 
 function readCache(): { at: number; items: HotItem[] } | null {
   try {
@@ -70,31 +84,7 @@ function toItem(r: Row): HotItem {
   };
 }
 
-/** 按 source 交错：轮流从每组各取一条，谁取完就跳过谁 */
-function interleave(groups: HotItem[][], limit: number): HotItem[] {
-  const out: HotItem[] = [];
-  const used = new Set<string>();
-  let picked = true;
-
-  while (out.length < limit && picked) {
-    picked = false;
-    for (const group of groups) {
-      if (out.length >= limit) break;
-      const next = group.find((x) => !used.has(x.id));
-      if (!next) continue;
-      used.add(next.id);
-      out.push(next);
-      picked = true;
-    }
-  }
-  return out;
-}
-
-/**
- * 默认把整池都交出去（三源各 6 条、交错后 18 条），面板自己滚动。
- * 以前只给 7 条，是为了让第三栏在收起/展开之间不跳；现在列表铺满整栏更好用。
- */
-export async function listHot(limit = PER_SOURCE * SOURCES.length): Promise<HotItem[]> {
+export async function listHot(limit = HOT_TOTAL): Promise<HotItem[]> {
   const cached = readCache();
   if (cached && Date.now() - cached.at < TTL) return cached.items.slice(0, limit);
   if (!supabase) return cached?.items.slice(0, limit) ?? [];
@@ -122,8 +112,18 @@ export async function listHot(limit = PER_SOURCE * SOURCES.length): Promise<HotI
 
     if (!groups.length) throw new Error("no source");
 
-    // 缓存完整交错结果；以后想显示 10 条只改 limit，不用重新请求
-    const all = interleave(groups, PER_SOURCE * SOURCES.length);
+    const now = Date.now();
+    const judged: Judged[] = [];
+
+    for (const item of groups.flat()) {
+      // 时间窗：没有时间的（少数派偶尔缺）放行，有时间且超窗的丢掉
+      if (item.publishedAt && now - new Date(item.publishedAt).getTime() > WINDOW) continue;
+      const v = judge(item.title);
+      if (!v.keep || !v.topic) continue;
+      judged.push({ ...item, topic: v.topic, score: scoreOf(item.title, item.publishedAt) });
+    }
+
+    const all = pickBest(judged);
     writeCache(all);
     return all.slice(0, limit);
   } catch {
