@@ -14,7 +14,7 @@
  */
 
 /** 构建标记：每次改这个文件就 +1，用来在 ?debug=1 时确认线上跑的是哪一版 */
-const BUILD = "s3";
+const BUILD = "s4";
 
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -409,8 +409,13 @@ async function webSearch(q, env, trace, toks = []) {
  * 排障通路只在「真的像在排障」时才启用。
  * 普通教程查询（「obsidian 插件怎么写」）走 GitHub Issues 会捞出一堆无关 issue，
  * 因为 issue 搜索对中文长句几乎不可用 —— 所以宁可不跑。
+ *
+ * 注意：大写错误码那条**不能**加 i 标志。加了以后 [A-Z] 也匹配小写字母，
+ * 任何英文单词都会被当成错误码（这个坑踩过一次，全部查询都触发了排障通路）。
  */
-const ERROR_SIGNAL = /\b[A-Z][A-Z0-9_]{3,}\b|error|exception|traceback|failed|cannot|undefined|0x[0-9a-f]{4,}|报错|崩溃|闪退|不生效|无法启动/i;
+const ERROR_CODE = /\b[A-Z][A-Z0-9_]{3,}\b/;
+const ERROR_WORDS = /error|exception|traceback|failed|cannot|undefined|0x[0-9a-f]{4,}|报错|崩溃|闪退|不生效|无法启动/i;
+const isErrorQuery = (q) => ERROR_CODE.test(q) || ERROR_WORDS.test(q);
 
 /** 去掉疑问词再拿去搜 issue —— 「obsidian 插件怎么写」→「obsidian 插件」 */
 function keywords(q) {
@@ -576,7 +581,7 @@ export async function onRequestGet({ request, env }) {
   // GitHub 只在软件包真正主导时才跑，避免无关仓库污染教程类查询
   const wantGitHub = d.kind === "package" && d.score >= 0.5;
   // 教程 / 报错类额外补两条排障通路：通用搜索对报错查询最不可靠
-  const wantTroubleshoot = ERROR_SIGNAL.test(q);
+  const wantTroubleshoot = isErrorQuery(q);
   const kw = keywords(q) || q;
 
   const [ghSettled, soSettled, ghiSettled, web] = await Promise.all([
