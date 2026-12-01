@@ -64,13 +64,40 @@ export function bindNativeBack(): () => void {
   };
 }
 
-/** 状态栏跟着主题走：浅底深字 / 深底浅字，避免顶部一条突兀的色块 */
+type ChromePlugin = {
+  setNavigationBar(options: { color: string; darkIcons: boolean }): Promise<void>;
+};
+
+let chromeRef: ChromePlugin | null = null;
+
+/** 项目自写的原生插件，不走 capacitor.plugins.json，要在 JS 侧显式注册 */
+async function getChrome(): Promise<ChromePlugin> {
+  if (!chromeRef) {
+    const { registerPlugin } = await import("@capacitor/core");
+    chromeRef = registerPlugin<ChromePlugin>("Chrome");
+  }
+  return chromeRef;
+}
+
+/**
+ * 状态栏跟着主题走：浅底深字 / 深底浅字，避免顶部一条突兀的色块
+ *
+ * 底部导航栏单独处理：@capacitor/status-bar 只管顶部，
+ * 而 App 的深色是网页内开关，系统夜间模式追不上，只能从这边推过去。
+ */
 export function syncNativeStatusBar(dark: boolean): void {
   if (!isNativeApp) return;
+
+  // 颜色要和网页 --surface 一致（.app 的 background），不是 --bg
+  const color = dark ? "#111114" : "#ffffff";
+
   void import("@capacitor/status-bar").then(({ StatusBar, Style }) => {
     // Capacitor 的语义：Style.Dark = 深色背景用浅色字
     void StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => {});
-    // 颜色要和网页 --surface 一致（.app 的 background），不是 --bg
-    void StatusBar.setBackgroundColor({ color: dark ? "#111114" : "#ffffff" }).catch(() => {});
+    void StatusBar.setBackgroundColor({ color }).catch(() => {});
   });
+
+  void getChrome()
+    .then((p) => p.setNavigationBar({ color, darkIcons: !dark }))
+    .catch(() => {});
 }

@@ -1,9 +1,18 @@
 package cn.shuive.archive;
 
+import android.os.Bundle;
+
 import com.getcapacitor.BridgeActivity;
 
 /**
- * 插件不用手动 registerPlugin：cap sync 会生成
- * assets/capacitor.plugins.json，BridgeActivity 按它自动加载。
+ * npm 里的 Capacitor 插件由 cap sync 写进 assets/capacitor.plugins.json 自动加载，
+ * 项目自己写的 ChromePlugin 不在这份清单里，必须手动注册。
  */
-public class MainActivity extends BridgeActivity {}
+public class MainActivity extends BridgeActivity {
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(ChromePlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+}
