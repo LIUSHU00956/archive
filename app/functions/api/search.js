@@ -14,7 +14,7 @@
  */
 
 /** 构建标记：每次改这个文件就 +1，用来在 ?debug=1 时确认线上跑的是哪一版 */
-const BUILD = "s5";
+const BUILD = "s6";
 
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -405,10 +405,9 @@ async function viaBrave(q, key) {
 async function webSearch(q, env, trace, toks = { ascii: [], zh: [] }) {
   const chain = [];
   if (env.BRAVE_KEY) chain.push(["brave", () => viaBrave(q, env.BRAVE_KEY)]);
-  // DDG 从 Cloudflare 出口出来基本必被 202 挑战页挡掉，所以排在 Bing 后面，
-  // 免得每次查询先白等两百多毫秒
   chain.push(["bing", () => viaBingRss(q)]);
-  chain.push(["ddg", () => viaDDG(q)]);
+  // 不再直接打 DDG：从 Cloudflare 出口出来它 100% 回 202 挑战页或超时，
+  // 每次白等三秒。只在 Bing 抛异常时才通过 Jina 绕一下（换条出口线路）。
   chain.push(["jina", () => viaJina(q)]);
 
   for (const [name, run] of chain) {
