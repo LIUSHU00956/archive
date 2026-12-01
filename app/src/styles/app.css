@@ -422,6 +422,20 @@
   margin-top: 16px;
 }
 
+/* 确认弹窗的按钮对：取消在左，确定在右 */
+.confirm-ops {
+  display: flex;
+  gap: 9px;
+  margin-top: 18px;
+}
+
+.confirm-ops .btn-main,
+.confirm-ops .btn-outline {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+}
+
 .share-ops .btn-main,
 .share-ops .btn-outline {
   flex: 1;
@@ -646,6 +660,21 @@
   opacity: 0.45;
 }
 
+/* 不可撤销的操作：主按钮换成红色，位置仍在右侧 */
+.btn-main.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+/* 深色下 --danger 偏亮，白字对比度不够；跟主按钮一样反相成深字 */
+[data-theme="dark"] .btn-main.btn-danger {
+  color: #24110e;
+}
+
+.btn-main.btn-danger:disabled {
+  opacity: 0.45;
+}
+
 .btn-main svg {
   width: 15px;
   height: 15px;
@@ -656,7 +685,7 @@
   stroke-linejoin: round;
 }
 
-/* 编辑页的删除：放右侧，按一次变红，再按才真删 */
+/* 编辑页的删除：和保存并排贴右，点了先走一道确认弹窗 */
 .detail-del {
   flex: none;
   display: inline-flex;
@@ -668,13 +697,6 @@
 
 .detail-del:hover {
   color: var(--danger);
-}
-
-.detail-del.armed {
-  background: var(--danger);
-  color: #fff;
-  box-shadow: none;
-  font-weight: 600;
 }
 
 .btn-outline {
@@ -1257,23 +1279,38 @@
   font-weight: 600;
 }
 
+/* 提示压在屏幕正中：删除、保存这类「已生效」的反馈都靠它，
+   放底部会被按钮条和底部导航盖住，也不够醒目 */
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 96px;
-  transform: translateX(-50%);
-  padding: 10px 16px;
-  border-radius: 10px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 12px 18px;
+  border-radius: 12px;
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
   z-index: 90;
-  animation: rise 0.24s cubic-bezier(0.2, 0, 0, 1);
-  white-space: nowrap;
-  max-width: calc(100vw - 44px);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  animation: toastpop 0.22s cubic-bezier(0.2, 0, 0, 1);
+  max-width: min(78vw, 340px);
+  word-break: break-word;
+  pointer-events: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+
+@keyframes toastpop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
 }
 
 .sync-dot {
@@ -1333,10 +1370,6 @@
     padding-top: 16px;
   }
 
-  .toast {
-    bottom: 40px;
-  }
-
   .sheet-mask {
     align-items: center;
     padding: 24px;
@@ -1354,7 +1387,7 @@
 
 .entry-split {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 10px;
   margin-top: 22px;
 }
@@ -1403,7 +1436,10 @@
   padding: 12px 0;
   /* 自身用不透明底色，正文才不会从按钮缝隙里透出来 */
   background: var(--surface);
-  justify-content: flex-start;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -1420,15 +1456,15 @@
   pointer-events: none;
 }
 
-/* 两个按钮同宽同高，尺寸取原来「宽主按钮」和「窄次按钮」之间 */
+/* 两个按钮同一行、同一高度，整体贴右；尺寸取原来「宽主按钮」和「窄次按钮」之间 */
 .page.capture-page .detail-actions .btn-main,
 .page.capture-page .detail-actions .detail-del {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   justify-content: center;
-  min-width: 156px;
+  min-width: 132px;
   max-width: none;
   height: 40px;
-  padding: 0 22px;
+  padding: 0 20px;
   border-radius: 10px;
   font-size: 13px;
 }
@@ -1816,25 +1852,33 @@
     left: auto;
     right: auto;
     bottom: auto;
-    justify-content: flex-start;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
     padding: 24px 0 0;
     background: none;
   }
 
   .panel .detail-actions .btn-main {
-    flex: 1;
-    min-width: 0;
+    flex: 0 1 auto;
+    min-width: 150px;
     max-width: none;
     height: 42px;
   }
 
+  /* 删除带上文字，和保存按钮同一行同一高度，不再是那个 42×42 的方块 */
   .panel .detail-actions .btn-outline {
-    flex: none;
-    width: 42px;
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 92px;
     height: 42px;
-    padding: 0;
-    display: grid;
-    place-items: center;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
   }
 
   /* 面板顶栏按钮：和「分享 / 编辑」完全同一规格，只是多一个图标 */
@@ -2113,7 +2157,7 @@
     margin-top: 34px;
     padding: 12px 0 18px;
     background: var(--surface);
-    justify-content: flex-start;
+    justify-content: flex-end;
   }
 
   /* 搜索、我的：右侧两列全部用上，不再留一条空 */
@@ -2190,19 +2234,27 @@
     left: auto;
     right: auto;
     bottom: 0;
-    justify-content: flex-start;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
     margin-top: 30px;
     padding: 12px 0 22px;
   }
 
   .desk-aux .detail-actions .btn-main {
     flex: 0 1 auto;
-    min-width: 200px;
+    min-width: 180px;
     max-width: 300px;
     height: 42px;
   }
 
   .desk-aux .detail-actions .btn-outline {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 92px;
+    padding: 0 16px;
     height: 42px;
   }
 }

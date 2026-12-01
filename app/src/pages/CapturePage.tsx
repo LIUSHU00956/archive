@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import type { ClipboardEvent } from "react";
 import { Icon } from "../components/Icon";
 import { PlatformTag } from "../components/PlatformTag";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import {
   domainOf,
   parseBatch,
@@ -101,8 +102,8 @@ export function CapturePage({
   /** 是从粘贴页点进来的吗？决定左上角返回是「重来」还是「资料库」 */
   const [fromIdle, setFromIdle] = useState(false);
   const [saving, setSaving] = useState(false);
-  /** 删除要按两次：第一次变成「确认删除」，3 秒内再按才真删 */
-  const [delArmed, setDelArmed] = useState(false);
+  /** 删除要先过一道弹窗确认 */
+  const [confirmDel, setConfirmDel] = useState(false);
 
   const [title, setTitle] = useState(editing?.title ?? preset?.title ?? "");
   /** 富文本正文。老记录只有 note 没有 content，进来时转一次 */
@@ -134,28 +135,21 @@ export function CapturePage({
   /** 用户手动改过的字段，抓取结果和 AI 都不再覆盖；也用来控制 AI 角标 */
   const touched = useRef<Record<AiSlot, boolean>>({ note: false, category: false, tags: false });
   const seq = useRef(0);
-  const delTimer = useRef<number | null>(null);
 
   const markTouched = (slot: AiSlot) => {
     touched.current[slot] = true;
     setAiFilled((prev) => (prev[slot] ? { ...prev, [slot]: false } : prev));
   };
 
-  useEffect(() => {
-    return () => {
-      if (delTimer.current) window.clearTimeout(delTimer.current);
-    };
-  }, []);
-
   const askDelete = () => {
     if (!editing || !onDelete) return;
-    if (delArmed) {
-      if (delTimer.current) window.clearTimeout(delTimer.current);
-      onDelete(editing.id);
-      return;
-    }
-    setDelArmed(true);
-    delTimer.current = window.setTimeout(() => setDelArmed(false), 3000);
+    setConfirmDel(true);
+  };
+
+  const doDelete = () => {
+    if (!editing || !onDelete) return;
+    setConfirmDel(false);
+    onDelete(editing.id);
   };
 
   const resetAi = () => {
@@ -697,16 +691,6 @@ export function CapturePage({
               <span className="entry-k">手动填写</span>
               <span className="entry-d">空表单，自己填标题和链接</span>
             </button>
-            <button
-              className="entry-btn"
-              onClick={() => {
-                setRaw(SAMPLE);
-                runParse(SAMPLE);
-              }}
-            >
-              <span className="entry-k">看个例子</span>
-              <span className="entry-d">用示例内容演示一遍</span>
-            </button>
           </div>
         </>
       ) : null}
@@ -842,12 +826,9 @@ export function CapturePage({
               {saving ? "保存中…" : editing ? "保存修改" : "保存到资料库"}
             </button>
             {editing ? (
-              <button
-                className={`btn-outline detail-del ${delArmed ? "armed" : ""}`}
-                onClick={askDelete}
-              >
+              <button className="btn-outline detail-del" onClick={askDelete}>
                 <Icon name="trash" size={15} />
-                {delArmed ? "确认删除" : "删除"}
+                删除
               </button>
             ) : null}
           </div>
@@ -860,7 +841,6 @@ export function CapturePage({
             <span className="sync-dot live" />
             已勾选 {checkedCount} / {rows.length} 条
           </div>
-
           <ul className="list" style={{ marginTop: 8 }}>
             {rows.map((r, idx) => (
               <li key={`${r.url}-${idx}`} className="batch-item">
@@ -904,6 +884,20 @@ export function CapturePage({
           </div>
         </>
       ) : null}
+
+      <ConfirmDialog
+        open={confirmDel}
+        title="删除这条记录？"
+        desc={
+          htmlFile
+            ? "删掉之后找不回来，存进桶里的原网页也会一起清掉。"
+            : "删掉之后找不回来，也不能撤销。"
+        }
+        confirmText="删除"
+        danger
+        onConfirm={doDelete}
+        onCancel={() => setConfirmDel(false)}
+      />
     </div>
   );
 }
