@@ -1,46 +1,13 @@
 /**
- * 读取网页自己声明的元信息（og / description）。
- * 比让模型猜准，几百毫秒返回，且不走模型。
+ * 读取网页自己声明的元信息（og / description）——本机开发用。
+ * 服务端不受跨域限制，直接抓 HTML；线上走 Jina Reader，解析逻辑共用 metaParse.ts。
  */
 
-export interface Meta {
-  title?: string;
-  description?: string;
-  image?: string;
-  site?: string;
-}
+import { parseMetaHtml, type Meta } from "../src/lib/metaParse";
 
-function pick(html: string, patterns: RegExp[]): string | undefined {
-  for (const re of patterns) {
-    const m = html.match(re);
-    if (m?.[1]) {
-      const v = m[1].trim();
-      if (v) return decode(v);
-    }
-  }
-  return undefined;
-}
+export type { Meta };
 
-function decode(s: string): string {
-  return s
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function absolute(url: string | undefined, base: string): string | undefined {
-  if (!url) return undefined;
-  try {
-    return new URL(url, base).toString();
-  } catch {
-    return undefined;
-  }
-}
+const TIMEOUT_MS = 7_000;
 
 export async function fetchMeta(rawUrl: string): Promise<Meta | null> {
   let target: URL;
@@ -52,7 +19,7 @@ export async function fetchMeta(rawUrl: string): Promise<Meta | null> {
   if (!/^https?:$/.test(target.protocol)) return null;
 
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 7000);
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
 
   try {
     const res = await fetch(target.toString(), {
@@ -73,31 +40,7 @@ export async function fetchMeta(rawUrl: string): Promise<Meta | null> {
     if (!/html|xml/i.test(type)) return null;
 
     const html = (await res.text()).slice(0, 300_000);
-    const base = res.url || target.toString();
-
-    const meta: Meta = {
-      title: pick(html, [
-        /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i,
-        /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i,
-        /<title[^>]*>([\s\S]{1,200}?)<\/title>/i,
-      ]),
-      description: pick(html, [
-        /<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i,
-        /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i,
-        /<meta[^>]+content=["']([^"']+)["'][^>]+name=["']description["']/i,
-      ]),
-      image: absolute(
-        pick(html, [
-          /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
-          /<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i,
-        ]),
-        base,
-      ),
-      site: pick(html, [/<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']+)["']/i]),
-    };
-
-    if (!meta.title && !meta.description && !meta.image) return null;
-    return meta;
+    return parseMetaHtml(html, res.url || target.toString(), target.hostname.replace(/^www\./, ""));
   } catch {
     return null;
   } finally {

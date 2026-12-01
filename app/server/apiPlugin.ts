@@ -59,10 +59,11 @@ export function apiPlugin(mode: string): Plugin {
         '/api/ai/parse',
         jsonRoute(async ({ text }) => {
           if (typeof text !== 'string' || !text) throw new Error('缺少 text')
+          // 现在 .env.local 统一用 VITE_ 前缀（前端直连要用），旧名留作兜底
           return aiParse(text, {
-            key: env.SILICONFLOW_API_KEY ?? '',
-            base: env.SILICONFLOW_BASE_URL,
-            model: env.SILICONFLOW_MODEL,
+            key: env.VITE_SILICONFLOW_API_KEY || env.SILICONFLOW_API_KEY || '',
+            base: env.VITE_SILICONFLOW_BASE_URL || env.SILICONFLOW_BASE_URL,
+            model: env.VITE_SILICONFLOW_MODEL || env.SILICONFLOW_MODEL,
           })
         }),
       )

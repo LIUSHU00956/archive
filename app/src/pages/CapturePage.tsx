@@ -6,6 +6,8 @@ import {
   domainOf,
   parseBatch,
   detectPlatform,
+  extractCode,
+  extractUrls,
   guessCategory,
   type ParsedEntry,
 } from "../lib/parse";
@@ -190,6 +192,11 @@ export function CapturePage({
     const text = raw.trim() || [title, url, docToText(doc)].filter(Boolean).join("\n");
     if (!text.trim()) {
       onToast("先写点内容或贴个链接");
+      return;
+    }
+    // 只有链接、没有正文时模型只能编，宁可先让人补一句
+    if (text.replace(/https?:\/\/\S+/g, "").trim().length < 8) {
+      onToast(metaState === "loading" ? "网页信息还在读取，稍等一下再提炼" : "只给了一个链接，先贴点正文再提炼");
       return;
     }
     setAiState("loading");
@@ -462,6 +469,28 @@ export function CapturePage({
    * textarea 只取纯文本，网页正文粘进来会变成一堆没格式的字，
    * 所以带结构的正文直接送进编辑器，排版、图片、链接都留住。
    */
+  /**
+   * 正文粘进来之后补一遍字段：只填空，不动你已经改过的。
+   *
+   * 链接只在「整段里恰好一个」时才认——文章正文常带引用链接，
+   * 直接取第一个很容易把作者主页当成来源。
+   */
+  const fillAfterPaste = (plain: string) => {
+    const found = extractUrls(plain);
+    const single = found.length === 1 ? found[0] : null;
+
+    if (!url.trim() && single) {
+      setUrl(single);
+      if (!touched.current.category) setCategory(guessCategory(single));
+      loadMeta(single);
+    }
+
+    if (!code.trim()) {
+      const c = extractCode(plain);
+      if (c) setCode(c);
+    }
+  };
+
   const onPasteRich = async (e: ClipboardEvent<HTMLTextAreaElement>) => {
     const cd = e.clipboardData;
     if (!cd) return;
@@ -487,6 +516,7 @@ export function CapturePage({
     try {
       const res = html && blocks >= 2 ? await applyHtml(html) : null;
       if (res) {
+        fillAfterPaste(plain);
         onToast(
           res.droppedImages > 0
             ? `已保留排版，${res.droppedImages} 张内嵌图片被跳过`
@@ -499,6 +529,7 @@ export function CapturePage({
       setDoc((prev) => (docIsEmpty(prev) ? text : mergeDocs(prev, text)));
       setPhase("single");
       setFromIdle(true);
+      fillAfterPaste(plain);
       onToast("已粘进正文");
     } catch {
       setRaw((prev) => prev + plain);
