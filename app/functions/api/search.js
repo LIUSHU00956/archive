@@ -14,7 +14,7 @@
  */
 
 /** 构建标记：每次改这个文件就 +1，用来在 ?debug=1 时确认线上跑的是哪一版 */
-const BUILD = "s4";
+const BUILD = "s5";
 
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -229,16 +229,56 @@ const INTENT_OF_KIND = { 软件包: "package", 教程: "tutorial", 资讯: "news
  */
 const STOP = new Set(["the", "and", "for", "how", "what", "why", "with", "from", "you", "not", "can", "does"]);
 
-function literalTokens(q) {
-  const m = q.match(/[A-Za-z][A-Za-z0-9_.\-:#]*|\d+(?:\.\d+)+|\b\d{3,}\b/g) ?? [];
-  return [...new Set(m.map((t) => t.toLowerCase()).filter((t) => t.length >= 3 && !STOP.has(t)))];
+/** 中文停用词：去掉之后剩下的才是真正要匹配的内容 */
+const ZH_STOP = /最近|有什么|什么|怎么|如何|哪个|哪些|推荐|一下|可以|应该|想要|请问|帮我|有没有|是不是|的|了|吗|呢|啊|呀|吧/g;
+
+function emptyBigrams(s) {
+  const out = [];
+  for (let i = 0; i < s.length - 1; i++) out.push(s.slice(i, i + 2));
+  return out;
 }
 
+/**
+ * 抽「必须对上」的关键词：英文词 / 数字 / 中文实词的二字片段。
+ * 中文没有分词，用二字片段近似 —— 「新工具」→ 新工/工具，命中任一就算对上这个词。
+ * 不这么做的话，「最近有什么 AI 新工具」会通过校验（因为结果里确实有「最近」两个字），
+ * 于是一首歌的百科页也能排进结果。
+ */
+function literalTokens(q) {
+  const ascii = (q.match(/[A-Za-z][A-Za-z0-9_.\-:#]*|\d+(?:\.\d+)+|\b\d{3,}\b/g) ?? [])
+    .map((t) => t.toLowerCase())
+    .filter((t) => t.length >= 3 && !STOP.has(t));
+
+  const zhWords = q
+    .replace(ZH_STOP, " ")
+    .split(/[\s,，。？?！!、\/|（）()「」【】]+/)
+    .filter((w) => /[\u4e00-\u9fa5]/.test(w) && w.length >= 2);
+
+  const zh = [];
+  for (const w of zhWords) {
+    if (w.length === 2) zh.push(w);
+    else zh.push(...emptyBigrams(w).slice(0, 4));
+  }
+
+  return { ascii: [...new Set(ascii)], zh: [...new Set(zh)] };
+}
+
+/** 返回 0~1：英文词按命中比例，中文片段命中任一即算这个词对上 */
+const hasTokens = (t) => Boolean(t?.ascii?.length || t?.zh?.length);
+
 function literalFit(item, toks) {
-  if (!toks.length) return 1;
   const hay = `${item.title} ${item.snippet} ${item.url}`.toLowerCase();
-  const hit = toks.filter((t) => hay.includes(t)).length;
-  return hit / toks.length;
+  const parts = [];
+  if (toks.ascii?.length) {
+    parts.push(toks.ascii.filter((t) => hay.includes(t)).length / toks.ascii.length);
+  }
+  if (toks.zh?.length) {
+    // 二字片段之间高度相关，用「命中了多少种片段」而不是严格比例
+    const hit = toks.zh.filter((t) => hay.includes(t)).length;
+    parts.push(Math.min(1, hit / Math.max(1, Math.ceil(toks.zh.length * 0.34))) );
+  }
+  if (!parts.length) return 1;
+  return parts.reduce((a, b) => a + b, 0) / parts.length;
 }
 
 function scoreResult(item, rank, scores, app, toks) {
@@ -362,7 +402,7 @@ async function viaBrave(q, key) {
  * 光看有没有结果不够：Bing 对 `ECONNREFUSED 3000 docker` 这种查询会正常返回十条，
  * 但全是某家报纸的广告页。所以有字面 token 时还要verify命中率，全 0 就当这路失败。
  */
-async function webSearch(q, env, trace, toks = []) {
+async function webSearch(q, env, trace, toks = { ascii: [], zh: [] }) {
   const chain = [];
   if (env.BRAVE_KEY) chain.push(["brave", () => viaBrave(q, env.BRAVE_KEY)]);
   // DDG 从 Cloudflare 出口出来基本必被 202 挑战页挡掉，所以排在 Bing 后面，
@@ -379,7 +419,7 @@ async function webSearch(q, env, trace, toks = []) {
         trace.push(`${name}: empty (${Date.now() - t0}ms)`);
         continue;
       }
-      if (toks.length) {
+      if (hasTokens(toks)) {
         const good = items.filter((x) => literalFit(x, toks) > 0).length;
         if (good === 0) {
           // 有结果但一条都没对上关键词，等于没结果
