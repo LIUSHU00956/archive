@@ -672,17 +672,20 @@ export function CapturePage({
               spellCheck={false}
             />
             <div className="paste-tools">
-              <button className="tool-btn solid" onClick={pasteAndParse}>
-                粘贴并解析
-              </button>
-              <button className="tool-btn" onClick={() => setRaw("")}>
-                清空
-              </button>
               <span className="paste-tip">
                 网页正文直接粘，自动保留排版
                 <br />
                 链接清单贴在这也行
               </span>
+              {/* 顺序是「清空 → 粘贴并解析」：危险/清掉的那个在左，主操作落在最右 */}
+              <div className="paste-tools-btns">
+                <button className="tool-btn" onClick={() => setRaw("")}>
+                  清空
+                </button>
+                <button className="tool-btn solid" onClick={pasteAndParse}>
+                  粘贴并解析
+                </button>
+              </div>
             </div>
           </div>
 
@@ -822,15 +825,16 @@ export function CapturePage({
           </div>
 
           <div className="detail-actions">
-            <button className="btn-main" onClick={saveSingle} disabled={saving}>
-              {saving ? "保存中…" : editing ? "保存修改" : "保存到资料库"}
-            </button>
+            {/* 删除在左、保存在右：主操作落在最右，删除离主操作远一点不容易误触 */}
             {editing ? (
               <button className="btn-outline detail-del" onClick={askDelete}>
                 <Icon name="trash" size={15} />
                 删除
               </button>
             ) : null}
+            <button className="btn-main" onClick={saveSingle} disabled={saving}>
+              {saving ? "保存中…" : editing ? "保存修改" : "保存到资料库"}
+            </button>
           </div>
         </>
       ) : null}

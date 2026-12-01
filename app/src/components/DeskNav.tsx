@@ -14,7 +14,6 @@ interface Props {
 
 export function DeskNav({ items, cat, onCat, onSearch, onMe, onHome, navActive }: Props) {
   const countOf = (c: string) => (c === "全部" ? items.length : items.filter((i) => i.category === c).length);
-  const tagTotal = new Set(items.flatMap((i) => i.tags)).size;
 
   return (
     <aside className="desk-nav">
@@ -46,10 +45,8 @@ export function DeskNav({ items, cat, onCat, onSearch, onMe, onHome, navActive }
 
       <div className="desk-split" />
 
-      <button className="desk-item" onClick={onSearch}>
-        <span>标签</span>
-        <span className="desk-num">{tagTotal}</span>
-      </button>
+      {/* 这里原来有一项「标签 N」，点下去其实只是打开搜索页 —— 名不副实，已去掉。
+          标签筛选真要做得先有标签索引，不是把搜索换个名字。 */}
 
       {/* 底部固定：搜索 / 我的。设置和最近删除都在「我的」里面，不单开一栏 */}
       <div className="desk-pin">

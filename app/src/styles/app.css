@@ -800,6 +800,16 @@
   align-items: center;
   gap: 8px;
   margin-top: 11px;
+  /* 窄屏放不下一行时，提示文案先掉到上一行，按钮组始终靠右 */
+  flex-wrap: wrap;
+}
+
+/* 按钮组：清空 + 粘贴并解析，整体贴右 */
+.paste-tools-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .tool-btn {
@@ -825,9 +835,10 @@
 .paste-tip {
   font-size: 10.5px;
   color: var(--ink-3);
-  margin-left: auto;
-  text-align: right;
+  text-align: left;
   line-height: 1.4;
+  /* 提示留在左边，靠 margin-right:auto 把按钮组推到右边 */
+  margin-right: auto;
 }
 
 .link-card {
@@ -1728,6 +1739,16 @@
     border-radius: 8px;
     font-size: 12.5px;
     font-weight: 600;
+    /* 跟详情页「分享 / 编辑」同一套颜色：淡底 + 次级字色，
+       不再是黑底白字的主按钮——主页上它不需要抢注意力 */
+    background: var(--fill);
+    color: var(--ink-2);
+    transition: background 0.16s, color 0.16s;
+  }
+
+  .desk-new:hover {
+    background: var(--line-2);
+    color: var(--ink);
   }
 
   .desk-list {
