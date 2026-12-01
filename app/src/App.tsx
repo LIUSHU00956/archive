@@ -421,7 +421,17 @@ export default function App() {
         />
       ) : null}
 
-      {view === "search" ? <SearchPage items={items} onOpen={openItem} /> : null}
+      {view === "search" ? (
+        <SearchPage
+          items={items}
+          onOpen={openItem}
+          onKeep={(preset) => {
+            // 站外结果收进资料库：走和「热点收藏」同一条预填通路，标题/链接/分类都带上
+            setHotPreset(preset);
+            go({ view: "capture" });
+          }}
+        />
+      ) : null}
 
       {view === "settings" ? (
         <SettingsPage

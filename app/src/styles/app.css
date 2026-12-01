@@ -2745,3 +2745,207 @@
   color: var(--ink-3);
   text-align: center;
 }
+
+/* ===== 站外检索（联网开关） =====
+ * 三个状态：开关关着只搜站内；站内不足时出现「去公网搜一下」；点了才出结果块。
+ * 站外结果永远单独成块、标明来源，不和站内混排 —— 混排会让人分不清哪些是自己的内容。
+ */
+
+.web-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: var(--fill);
+  transition: 0.16s;
+}
+
+.web-toggle svg {
+  stroke: currentColor;
+  fill: none;
+}
+
+.web-toggle:hover {
+  color: var(--ink);
+  background: var(--fill-2);
+}
+
+.web-toggle.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.web-cta {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 18px;
+  height: 42px;
+  border-radius: 10px;
+  border: 1px dashed var(--line-2);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  transition: 0.16s;
+}
+
+.web-cta svg {
+  stroke: currentColor;
+  fill: none;
+}
+
+.web-cta:hover {
+  border-color: var(--ink-3);
+  color: var(--ink);
+}
+
+.web-block {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-2);
+}
+
+.web-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.web-k {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+.web-meta {
+  font-size: 10.5px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.web-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.web-row {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.web-row:last-child {
+  border-bottom: none;
+}
+
+.web-row-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.web-kind {
+  flex: none;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--fill-2);
+  color: var(--ink-2);
+}
+
+.web-domain {
+  font-size: 11px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.web-extra {
+  flex: none;
+  font-size: 11px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.web-save {
+  flex: none;
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--fill);
+  color: var(--ink-2);
+  transition: 0.16s;
+}
+
+.web-save:hover {
+  background: var(--fill-2);
+  color: var(--ink);
+}
+
+.web-title {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.web-title:hover {
+  text-decoration: underline;
+}
+
+.web-snippet {
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.web-extra-row {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.web-empty {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.web-skel {
+  height: 62px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: var(--fill);
+  animation: skelpulse 1.3s ease-in-out infinite;
+}
+
+@keyframes skelpulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
