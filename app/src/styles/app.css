@@ -120,6 +120,12 @@
   font-size: 13px;
 }
 
+/* 空态时提示语居中（像一句放在框里的话）；一旦开始输入就回到左对齐，
+   否则自己打进去的字也居中，读起来别扭。 */
+.search-box input:placeholder-shown {
+  text-align: center;
+}
+
 .chips {
   display: flex;
   gap: 6px;
@@ -275,7 +281,15 @@
   display: flex;
   align-items: center;
   justify-content: space-around;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  /**
+   * 两层写：第一行不透明，第二行半透明。
+   * 半透明那层只用 rgba 变量（--dock-bg），不用 color-mix()。
+   * 安卓 WebView 有一大批还停在 Chrome 100 上下，不认识 color-mix，
+   * 遇到它会把整条 background 声明丢掉 → 变透明 → 透出 WebView 的白色底，
+   * 这就是「深色模式底部一条白条」的真正原因。第一行保证永远不会白。
+   */
+  background: var(--surface);
+  background: var(--dock-bg);
   backdrop-filter: saturate(180%) blur(18px);
   -webkit-backdrop-filter: saturate(180%) blur(18px);
   border-top: 1px solid var(--line-2);
@@ -800,16 +814,8 @@
   align-items: center;
   gap: 8px;
   margin-top: 11px;
-  /* 窄屏放不下一行时，提示文案先掉到上一行，按钮组始终靠右 */
-  flex-wrap: wrap;
-}
-
-/* 按钮组：清空 + 粘贴并解析，整体贴右 */
-.paste-tools-btns {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
+  /* 说明文字撤掉后只剩两个按钮，整体靠右 */
+  justify-content: flex-end;
 }
 
 .tool-btn {
@@ -830,15 +836,6 @@
 .tool-btn.solid {
   background: var(--accent);
   color: var(--on-accent);
-}
-
-.paste-tip {
-  font-size: 10.5px;
-  color: var(--ink-3);
-  text-align: left;
-  line-height: 1.4;
-  /* 提示留在左边，靠 margin-right:auto 把按钮组推到右边 */
-  margin-right: auto;
 }
 
 .link-card {
@@ -1666,12 +1663,6 @@
     font-size: 11px;
     color: var(--ink-3);
     font-variant-numeric: tabular-nums;
-  }
-
-  .desk-split {
-    height: 1px;
-    background: var(--line-2);
-    margin: 12px 9px;
   }
 
   /* 底部三项固定在导航最下方 */

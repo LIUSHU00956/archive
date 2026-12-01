@@ -29,11 +29,17 @@ export function pushBackInterceptor(fn: BackInterceptor): () => void {
 }
 
 /**
- * 安卓返回键。
- * 网页里「返回」是 history.back()，这里保持同一套语义：
- * 还有上一层就退一层，回到首页（depth 0）才真的退出 App。
+ * 安卓物理返回键。
+ *
+ * 原来的判断是「历史深度 > 0 就退一层」，问题是它只知道「能不能退」，
+ * 不知道「退到哪」。从「我的」进搜索、从资料库进新建，历史深度都是 1，
+ * 但用户要的是「搜索/新建一律回主页」，而从「我的」按返回应该直接退出 App。
+ *
+ * 所以改成把决策交给上层：onBack() 返回 true = 已经处理掉（不退出），
+ * false = 上层没接（在主页/我的），这时才真的退 App。
+ * 覆盖层（原件预览、分享面板、确认弹窗）仍旧优先，后进先出。
  */
-export function bindNativeBack(): () => void {
+export function bindNativeBack(onBack: () => boolean): () => void {
   if (!isNativeApp) return () => {};
 
   let disposed = false;
@@ -47,12 +53,7 @@ export function bindNativeBack(): () => void {
         top();
         return;
       }
-      const state = history.state as { arc?: number; depth?: number } | null;
-      if (state?.arc === 1 && (state.depth ?? 0) > 0) {
-        history.back();
-      } else {
-        void App.exitApp();
-      }
+      if (!onBack()) void App.exitApp();
     }).then((h) => {
       handle = h;
     });

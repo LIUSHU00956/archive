@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Icon } from "../components/Icon";
 import { domainOf } from "../lib/parse";
+import { pickSearchHint } from "../lib/quotes";
 import { PlatformTag } from "../components/PlatformTag";
 import { timeAgo } from "../lib/format";
 import type { Item } from "../lib/types";
@@ -12,6 +13,8 @@ interface Props {
 
 export function SearchPage({ items, onOpen }: Props) {
   const [q, setQ] = useState("");
+  /** 每次进页面取一条，进一次换一条；打字过程中不动，否则会很跳 */
+  const [hint] = useState(pickSearchHint);
 
   const results = useMemo(() => {
     const k = q.trim().toLowerCase();
@@ -27,7 +30,6 @@ export function SearchPage({ items, onOpen }: Props) {
       <header className="page-head">
         <div>
           <h1 className="big-title">搜索</h1>
-          <p className="page-sub">标题、备注、标签、链接都能找</p>
         </div>
       </header>
 
@@ -37,7 +39,7 @@ export function SearchPage({ items, onOpen }: Props) {
           autoFocus
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="搜索标题、备注、标签"
+          placeholder={hint}
           spellCheck={false}
         />
       </div>

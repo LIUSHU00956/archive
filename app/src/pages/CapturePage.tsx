@@ -672,20 +672,15 @@ export function CapturePage({
               spellCheck={false}
             />
             <div className="paste-tools">
-              <span className="paste-tip">
-                网页正文直接粘，自动保留排版
-                <br />
-                链接清单贴在这也行
-              </span>
-              {/* 顺序是「清空 → 粘贴并解析」：危险/清掉的那个在左，主操作落在最右 */}
-              <div className="paste-tools-btns">
-                <button className="tool-btn" onClick={() => setRaw("")}>
-                  清空
-                </button>
-                <button className="tool-btn solid" onClick={pasteAndParse}>
-                  粘贴并解析
-                </button>
-              </div>
+              {/* 顺序是「清空 → 粘贴并解析」：先清掉的重置在左，主操作落在最右。
+                  以前按钮旁还有一行「网页正文直接粘…」的说明，已经去掉——
+                  粘贴框的 placeholder 里已经写了怎么用，说明重复。 */}
+              <button className="tool-btn" onClick={() => setRaw("")}>
+                清空
+              </button>
+              <button className="tool-btn solid" onClick={pasteAndParse}>
+                粘贴并解析
+              </button>
             </div>
           </div>
 

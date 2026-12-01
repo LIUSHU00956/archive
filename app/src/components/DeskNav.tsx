@@ -43,10 +43,9 @@ export function DeskNav({ items, cat, onCat, onSearch, onMe, onHome, navActive }
         ))}
       </nav>
 
-      <div className="desk-split" />
-
       {/* 这里原来有一项「标签 N」，点下去其实只是打开搜索页 —— 名不副实，已去掉。
-          标签筛选真要做得先有标签索引，不是把搜索换个名字。 */}
+          它下面那条 desk-split 分隔线也跟着删了：分类列表最后一项底下一根横杠，
+          看着像「还有内容没显示」，容易误会。 */}
 
       {/* 底部固定：搜索 / 我的。设置和最近删除都在「我的」里面，不单开一栏 */}
       <div className="desk-pin">

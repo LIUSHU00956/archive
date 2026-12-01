@@ -107,16 +107,18 @@ export default function App() {
    * 导航：先写历史，再改界面。
    * 进详情 / 新建 / 切页用 push（能一层层退回去）；
    * 保存、删除、退出登录用 replace，避免「退回一张已经提交过的表单」。
+   * depth 可以显式传：回主页时把它压回 0，表示「这里就是出口」。
    */
   const go = useCallback(
     (
       next: { view: View; id?: string | null; edit?: Item | null },
       mode: "push" | "replace" = "push",
+      depth?: number,
     ) => {
       const cur = navRef.current;
       const s: NavSnapshot = {
         arc: 1,
-        depth: mode === "push" ? cur.depth + 1 : cur.depth,
+        depth: depth ?? (mode === "push" ? cur.depth + 1 : cur.depth),
         view: next.view,
         id: next.id ?? null,
         editId: next.edit?.id ?? null,
@@ -182,8 +184,32 @@ export default function App() {
     syncNativeStatusBar(theme === "dark");
   }, [theme]);
 
-  /* 安卓物理返回键：交给上面的历史深度决定「退一层」还是「退出 App」 */
-  useEffect(() => bindNativeBack(), []);
+  /**
+   * 安卓物理返回键：按「现在在哪个页面」决定，而不是历史深度。
+   *
+   * - 主页（资料库）、我的 → 返回 = 退出 App（这里 return false，交给原生退）
+   * - 搜索、新建 → 一律回主页。哪怕是从「我的」点进来的，也回主页而不是回「我的」
+   * - 详情 → 退一层（回列表）；编辑 → 退回详情，跟页面上的返回按钮一致
+   *
+   * 之所以不用 history.back() 统一处理：从「我的」进搜索时，历史上一项是「我的」，
+   * 退回去就落在「我的」，跟「搜索返回回主页」的矛盾。
+   */
+  useEffect(
+    () =>
+      bindNativeBack(() => {
+        const s = navRef.current;
+        if (s.view === "search" || (s.view === "capture" && !s.editId)) {
+          go({ view: "library" }, "replace", 0);
+          return true;
+        }
+        if (s.view === "detail" || s.view === "capture") {
+          goBack({ view: "library" });
+          return true;
+        }
+        return false;
+      }),
+    [go, goBack],
+  );
 
   const showToast = useCallback((msg: string) => setToast(msg), []);
 
