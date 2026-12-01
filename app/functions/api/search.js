@@ -14,7 +14,7 @@
  */
 
 /** 构建标记：每次改这个文件就 +1，用来在 ?debug=1 时确认线上跑的是哪一版 */
-const BUILD = "s6";
+const BUILD = "s7";
 
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -625,7 +625,9 @@ export async function onRequestGet({ request, env }) {
 
   const [ghSettled, soSettled, ghiSettled, web] = await Promise.all([
     wantGitHub ? fromGitHub(app ?? q, env, trace).catch(() => []) : Promise.resolve([]),
-    wantTroubleshoot
+    // 没有 STACKEXCHANGE_KEY 时不打 SO：免 key 走共享出口 IP，实测基本必被限流，
+    // 白等好几秒。排障交给 GitHub Issues 已经够用。
+    wantTroubleshoot && env.STACKEXCHANGE_KEY
       ? fromStackExchange(kw, env).catch((e) => {
           trace.push(`so: ${e?.message ?? e}`);
           return [];
