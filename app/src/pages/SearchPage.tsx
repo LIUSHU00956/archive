@@ -1,17 +1,22 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { domainOf } from "../lib/parse";
 import { pickSearchHint } from "../lib/quotes";
 import { PlatformTag } from "../components/PlatformTag";
 import { timeAgo } from "../lib/format";
 import { webSearch, type WebSearchResponse } from "../lib/webSearch";
+import { needsTranslation, translateBatch } from "../lib/translate";
 import type { Item } from "../lib/types";
 
 interface Props {
   items: Item[];
   onOpen: (id: string) => void;
-  /** 把站外结果收进资料库：跳新建页，链接标题分类都预填好 */
-  onKeep?: (preset: { title: string; url: string; category: string }) => void;
+  /**
+   * 把站外结果收进资料库：跳新建页，链接标题分类都预填好。
+   * note 用来带英文原标题 —— 翻译过的结果存进去是中文，
+   * 原文得留在正文里，否则以后想找原页面连搜都搜不到。
+   */
+  onKeep?: (preset: { title: string; url: string; category: string; note?: string }) => void;
 }
 
 const WEB_KEY = "archive.webSearch";
@@ -51,6 +56,15 @@ export function SearchPage({ items, onOpen, onKeep }: Props) {
   const [armed, setArmed] = useState(webOn);
   const [web, setWeb] = useState<WebSearchResponse | null>(null);
   const [webState, setWebState] = useState<"idle" | "loading" | "done" | "fail">("idle");
+
+  /** 翻译是整块的一次性动作，只有「要不要显示中文」这一位状态 */
+  const [showZh, setShowZh] = useState(false);
+  const [trState, setTrState] = useState<"idle" | "loading" | "done" | "fail">("idle");
+  /** 按 url 存译文：同一批结果切换原文/译文不用重新请求 */
+  const [trMap, setTrMap] = useState<Record<string, { title: string; snippet: string }>>({});
+  const [trErr, setTrErr] = useState("");
+  const [trSkipped, setTrSkipped] = useState(0);
+  const trCtrl = useRef<AbortController | null>(null);
 
   const results = useMemo(() => {
     const k = q.trim().toLowerCase();
@@ -95,8 +109,68 @@ export function SearchPage({ items, onOpen, onKeep }: Props) {
     }
   };
 
+  // 换词或换了一批结果，译文一律作废：把上一批的中文留在新结果上比不翻更误导
+  useEffect(() => {
+    trCtrl.current?.abort();
+    setShowZh(false);
+    setTrState("idle");
+    setTrMap({});
+    setTrErr("");
+    setTrSkipped(0);
+  }, [q, web]);
+
+  /** 只有真英文才送去翻，中文条目原样留着 —— 也决定按钮出不出现 */
+  const translatable = useMemo(
+    () =>
+      (web?.results ?? []).filter((r) => needsTranslation(r.title) || needsTranslation(r.snippet)),
+    [web],
+  );
+
+  const onTranslate = async () => {
+    if (trState === "loading") return;
+
+    // 已经翻过就只切显示语言，不再花钱请求
+    if (Object.keys(trMap).length) {
+      setShowZh((v) => !v);
+      return;
+    }
+    if (!translatable.length) return;
+
+    const ctrl = new AbortController();
+    trCtrl.current = ctrl;
+    setTrState("loading");
+    setTrErr("");
+
+    const res = await translateBatch(
+      translatable.map((r) => ({ title: r.title, snippet: r.snippet })),
+      ctrl.signal,
+    );
+    if (ctrl.signal.aborted) return;
+
+    if (!res.ok) {
+      setTrState("fail");
+      setTrErr(res.error || "翻译没成功，再点一次试试");
+      return;
+    }
+
+    const next: Record<string, { title: string; snippet: string }> = {};
+    translatable.forEach((r, i) => {
+      const t = res.items[i];
+      // 和原文一模一样说明模型没动这一条，别拿它冒充译文
+      if (t && (t.title !== r.title || t.snippet !== r.snippet)) next[r.url] = t;
+    });
+
+    setTrMap(next);
+    setTrSkipped((web?.results ?? []).length - translatable.length);
+    setTrState("done");
+    setShowZh(Object.keys(next).length > 0);
+  };
+
   const typed = q.trim();
   const webResults = web?.results ?? [];
+  const translated = Object.keys(trMap).length;
+  const trLabel =
+    trState === "loading" ? "译中" : showZh ? "原文" : translated ? "译文" : "译";
 
   return (
     <div className="page wide">
@@ -179,7 +253,25 @@ export function SearchPage({ items, onOpen, onKeep }: Props) {
                         ? `${VIA_LABEL[web?.via ?? ""] ?? "公网"} · ${web?.took ?? 0}ms`
                         : ""}
                 </span>
+                {/* 全中文的结果不显示这个按钮：点了也没东西可翻 */}
+                {webState === "done" && (translatable.length > 0 || translated > 0) ? (
+                  <button
+                    className={`web-tr ${showZh ? "on" : ""}`}
+                    onClick={() => void onTranslate()}
+                    disabled={trState === "loading"}
+                    title={showZh ? "切回英文原标题" : "把英文标题和摘要翻成中文"}
+                  >
+                    {trLabel}
+                  </button>
+                ) : null}
               </div>
+
+              {trState === "fail" && trErr ? <p className="web-tr-fail">{trErr}</p> : null}
+              {trState === "done" && trSkipped > 0 ? (
+                <p className="web-tr-note">
+                  已翻 {translated} 条，另有 {trSkipped} 条本来就是中文，没动
+                </p>
+              ) : null}
 
               {webState === "loading" ? (
                 <ul className="web-list">
@@ -189,41 +281,59 @@ export function SearchPage({ items, onOpen, onKeep }: Props) {
                 </ul>
               ) : webResults.length ? (
                 <ul className="web-list">
-                  {webResults.map((r) => (
-                    <li key={r.url} className="web-row">
-                      <div className="web-row-top">
-                        <span className="web-kind">{r.kind}</span>
-                        <span className="web-domain">{r.domain}</span>
-                        {r.repo ? <span className="web-extra">★ {r.repo.stars.toLocaleString()}</span> : null}
-                        {onKeep ? (
-                          <button
-                            className="web-save"
-                            onClick={() =>
-                              onKeep({
-                                title: r.title,
-                                url: r.url,
-                                category: KIND_CAT[r.kind] ?? "技能知识",
-                              })
-                            }
-                          >
-                            存进资料库
-                          </button>
+                  {webResults.map((r) => {
+                    const tr = showZh ? trMap[r.url] : undefined;
+                    const titleText = tr?.title || r.title;
+                    const snippetText = tr?.snippet || r.snippet;
+                    return (
+                      <li key={r.url} className="web-row">
+                        <div className="web-row-top">
+                          <span className="web-kind">{r.kind}</span>
+                          <span className="web-domain">{r.domain}</span>
+                          {r.repo ? (
+                            <span className="web-extra">★ {r.repo.stars.toLocaleString()}</span>
+                          ) : null}
+                          {onKeep ? (
+                            <button
+                              className="web-save"
+                              onClick={() =>
+                                onKeep({
+                                  title: titleText,
+                                  url: r.url,
+                                  category: KIND_CAT[r.kind] ?? "技能知识",
+                                  // 译过的结果存中文标题，英文原题留在正文里
+                                  note: tr
+                                    ? `${r.title}${r.snippet ? `\n\n原文摘要：${r.snippet}` : ""}`
+                                    : undefined,
+                                })
+                              }
+                            >
+                              存进资料库
+                            </button>
+                          ) : null}
+                        </div>
+                        <a
+                          className="web-title"
+                          href={r.url}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                        >
+                          {titleText}
+                        </a>
+                        {snippetText ? <p className="web-snippet">{snippetText}</p> : null}
+                        {/* 机翻最容易把技术名词翻歪，原文得能对照 */}
+                        {tr ? <p className="web-origin">{r.title}</p> : null}
+                        {r.repo?.latest?.version ? (
+                          <p className="web-extra-row">
+                            最新 {r.repo.latest.version}
+                            {r.repo.latest.platforms?.length
+                              ? ` · ${r.repo.latest.platforms.join(" / ")}`
+                              : ""}
+                          </p>
                         ) : null}
-                      </div>
-                      <a className="web-title" href={r.url} target="_blank" rel="noreferrer noopener">
-                        {r.title}
-                      </a>
-                      {r.snippet ? <p className="web-snippet">{r.snippet}</p> : null}
-                      {r.repo?.latest?.version ? (
-                        <p className="web-extra-row">
-                          最新 {r.repo.latest.version}
-                          {r.repo.latest.platforms?.length
-                            ? ` · ${r.repo.latest.platforms.join(" / ")}`
-                            : ""}
-                        </p>
-                      ) : null}
-                    </li>
-                  ))}
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="web-empty">

@@ -30,8 +30,8 @@ const RichEditor = lazy(() => import("../components/RichEditor"));
 
 interface Props {
   editing?: Item;
-  /** 从三级栏热点点「收藏」带进来的预填值 */
-  preset?: { title: string; url: string; category: string };
+  /** 从三级栏热点或搜索页站外结果点「收藏 / 存进资料库」带进来的预填值 */
+  preset?: { title: string; url: string; category: string; note?: string };
   /** 从哪个分类点进来的新建，默认就选哪个分类 */
   defaultCategory?: string;
   onBack: () => void;
@@ -109,7 +109,8 @@ export function CapturePage({
   /** 富文本正文。老记录只有 note 没有 content，进来时转一次 */
   const [doc, setDoc] = useState<RichDoc | null>(() => {
     if (editing?.content) return editing.content;
-    const legacy = editing?.note?.trim();
+    // preset.note 是搜索页翻译后带过来的英文原题，直接铺进正文
+    const legacy = (editing?.note ?? preset?.note)?.trim();
     return legacy ? docFromText(legacy) : null;
   });
   const [category, setCategory] = useState<string>(initCat);

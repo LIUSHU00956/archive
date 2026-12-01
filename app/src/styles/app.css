@@ -2879,9 +2879,8 @@
 
 .web-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
 }
 
 .web-k {
@@ -2892,9 +2891,73 @@
 }
 
 .web-meta {
+  margin-left: auto;
   font-size: 10.5px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 翻译入口：整块一个按钮，不给每条结果加，否则 390 宽下会挤掉域名。
+   未译时比「存进资料库」深一档 —— 0.045 那个填充量级只剩一个字浮在那里，
+   用户根本不会注意到这里能点。 */
+.web-tr {
+  flex: none;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--fill-2);
+  color: var(--ink-2);
+  transition: 0.16s;
+}
+
+.web-tr:hover:not(:disabled) {
+  background: var(--line);
+  color: var(--ink);
+}
+
+/* 反白 = 现在看的就是译文，和「联网」开关的激活态用同一套语言 */
+.web-tr.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.web-tr:disabled {
+  color: var(--ink-3);
+  opacity: 0.7;
+  cursor: default;
+}
+
+.web-tr-note,
+.web-tr-fail {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.web-tr-note {
+  color: var(--ink-3);
+}
+
+.web-tr-fail {
+  color: var(--danger);
+}
+
+/* 译后的英文原题：比摘要再淡一档，只在需要核对时看一眼 */
+.web-origin {
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-3);
+  opacity: 0.75;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .web-list {

@@ -69,7 +69,7 @@ export default function App() {
   );
   /** 搜索页「存进资料库」带过来的预填值，只在新建时用一次 */
   const [hotPreset, setHotPreset] = useState<
-    { title: string; url: string; category: string } | undefined
+    { title: string; url: string; category: string; note?: string } | undefined
   >(undefined);
   const [toast, setToast] = useState("");
   const [syncing, setSyncing] = useState(false);
