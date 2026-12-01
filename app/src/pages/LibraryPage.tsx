@@ -178,20 +178,21 @@ export function LibraryPage({
             {t}
           </button>
         ))}
+        {/* 窗口就是一个普通分类的写法，不带图标：它要跟前面几个排在同一行，
+            多出来的 17px（图标+间距）会让它在 390 宽下被挤到第二行去。 */}
         <button
           role="tab"
           aria-selected={shelf === "hot"}
-          className={`chip chip-extra ${shelf === "hot" ? "on" : ""}`}
+          className={`chip ${shelf === "hot" ? "on" : ""}`}
           onClick={() => onShelf("hot")}
         >
-          <Icon name="spark" size={12} />
           窗口
         </button>
         {saved.length > 0 ? (
           <button
             role="tab"
             aria-selected={shelf === "saved"}
-            className={`chip chip-extra ${shelf === "saved" ? "on" : ""}`}
+            className={`chip ${shelf === "saved" ? "on" : ""}`}
             onClick={() => onShelf("saved")}
           >
             收藏
