@@ -200,8 +200,8 @@ export function scoreOf(title: string, publishedAt: string | null): number {
 
 /* ============ 配额分配 ============ */
 
-/** 每源配额按过筛纯度给，不是平均主义。少数派一天往往只过筛一两条 */
-const QUOTA: Record<string, number> = { IT之家: 8, "36氪": 6, 少数派: 4 };
+/** 每源配额按过筛纯度给，不是平均主义。量子位只有 10 条，给多了也用不上 */
+const QUOTA: Record<string, number> = { IT之家: 7, 极客公园: 5, 量子位: 4, 少数派: 2 };
 
 export const HOT_TOTAL = 18;
 

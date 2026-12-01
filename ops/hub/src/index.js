@@ -3,8 +3,12 @@
  *
  * 1) 保活 —— Supabase 免费版「连续 7 天无请求」会暂停项目，
  *    这里定时跑一轮，等于稳定的外部心跳。
- * 2) 抓热点 —— 36氪、IT之家、少数派三个中文源，归一化后写进 Supabase，
+ * 2) 抓热点 —— IT之家、极客公园、量子位、少数派四个中文源，归一化后写进 Supabase，
  *    前端像读普通表一样读，不直接访问 workers.dev（国内不稳定）。
+ *
+ *    原来用的是 36氪，但它的 RSS 从 Cloudflare 出口拿不到：www 域返回 HTML 防护页、
+ *    裸域 403、走 Jina 又吃 429。同环境实测量子位 / 极客公园 / 爱范儿 / 钛媒体都正常，
+ *    所以换成量子位（AI 垂类）+ 极客公园（互联网产品），两者视角不重叠。
  *
  * 每次执行结果还会写一条到 hub_runs，用来在看不到实时日志时排查问题
  * （workers.dev 在国内连不通，wrangler tail 也用不了）。
@@ -18,7 +22,15 @@ const UA = "ArchiveHub/1.0 (+personal archive)";
 const BACKUP_CRON = "7 15 * * SUN";
 
 /* 导出给本地自测用（node test.mjs） */
-export { fromSspai, from36kr, fromIthome, normalize, guessCategory };
+export {
+  fromSspai,
+  from36kr,
+  fromIthome,
+  fromQbitai,
+  fromGeekpark,
+  normalize,
+  guessCategory,
+};
 
 /** 纯资讯栏目，收藏价值低，直接跳过 */
 const SKIP_TITLE = [
@@ -49,17 +61,23 @@ function guessCategory(title) {
 }
 
 function decode(s) {
-  return s
-    .replace(/^<!\[CDATA\[/, "")
-    .replace(/\]\]>$/, "")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .trim();
+  return (
+    s
+      // 必须先 trim：极客公园的标题长这样 `<title>\n  <![CDATA[...]]>\n</title>`，
+      // CDATA 不在开头，下面那条 ^<!\[CDATA\[ 就匹配不上，
+      // 紧接着 <[^>]+> 会把整块 CDATA（连同里面的正文）当成标签删掉，标题变空字符串。
+      .trim()
+      .replace(/^<!\[CDATA\[/, "")
+      .replace(/\]\]>$/, "")
+      .replace(/<[^>]+>/g, "")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&nbsp;/g, " ")
+      .replace(/&amp;/g, "&")
+      .trim()
+  );
 }
 
 function blocks(xml, tag) {
@@ -177,6 +195,30 @@ async function fromIthome() {
   });
   if (!res.ok) throw new Error(`ithome ${res.status}`);
   return parseRss(await res.text(), "IT之家", "ith", 30);
+}
+
+/**
+ * 量子位：AI 垂类，只有 10 条，但条条都在主题上。
+ *
+ * 换掉 36氪 的原因：36氪 从 Cloudflare 出口拿不到 RSS ——
+ * www 域返回一张 HTML 防护页、裸域 403、走 Jina 又吃 429。
+ * 实测同环境下量子位 / 极客公园 / 爱范儿 / 钛媒体都正常，只有 36氪 被拦。
+ */
+async function fromQbitai() {
+  const res = await fetch("https://www.qbitai.com/feed", {
+    headers: { "user-agent": UA, accept: "application/rss+xml,text/xml,*/*" },
+  });
+  if (!res.ok) throw new Error(`qbitai ${res.status}`);
+  return parseRss(await res.text(), "量子位", "qbit", 30);
+}
+
+/** 极客公园：RSS 30 条，互联网产品与科技评论视角，补 36氪 走后的商业面向 */
+async function fromGeekpark() {
+  const res = await fetch("https://www.geekpark.net/rss", {
+    headers: { "user-agent": UA, accept: "application/rss+xml,text/xml,*/*" },
+  });
+  if (!res.ok) throw new Error(`geekpark ${res.status}`);
+  return parseRss(await res.text(), "极客公园", "gp", 30);
 }
 
 function normalize(list) {
@@ -370,8 +412,8 @@ async function run(env) {
     result.errors.push(`ping: ${e?.message ?? e}`);
   }
 
-  const settled = await Promise.allSettled([from36kr(), fromIthome(), fromSspai()]);
-  const label = ["36kr", "ithome", "sspai"];
+  const settled = await Promise.allSettled([fromIthome(), fromQbitai(), fromGeekpark(), fromSspai()]);
+  const label = ["ithome", "qbitai", "geekpark", "sspai"];
   const merged = [];
   settled.forEach((s, i) => {
     if (s.status === "fulfilled") {

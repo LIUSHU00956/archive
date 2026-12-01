@@ -30,14 +30,14 @@ interface Row {
   published_at: string | null;
 }
 
-/** v4：加了 topic 字段与过滤，旧缓存（v3 的 18 条）要作废 */
-const CACHE_KEY = "archive.hot.cache.v4";
+/** v5：36氪 从 CF 出口取不到 RSS，换成量子位 + 极客公园，旧缓存要作废 */
+const CACHE_KEY = "archive.hot.cache.v5";
 const TTL = 15 * 60 * 1000;
 /** 表没建、网络断了，10 分钟内不再重试，避免每次切分类都打一次空请求 */
 const RETRY_AFTER = 10 * 60 * 1000;
 let failedAt = 0;
 
-const SOURCES = ["36氪", "IT之家", "少数派"] as const;
+const SOURCES = ["IT之家", "极客公园", "量子位", "少数派"] as const;
 
 /**
  * 每源取多少条去「应试」。
