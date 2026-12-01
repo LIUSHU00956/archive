@@ -52,6 +52,18 @@
   line-height: 1.4;
 }
 
+/* 搜索页的栏目标题：桌面端和资料库页中栏的「全部」对齐（desk-h2 是 15px）。
+   27px 本来是给页面主标识用的，压在搜索框上方就本末倒置了 ——
+   这一页的主角是输入框，标题只是告诉你在哪。
+   手机端保留原来的 27px：那里顶部没有同级的对照物，缩了就没有页面感了。 */
+@media (min-width: 900px) {
+  .big-title.mid {
+    font-size: 15px;
+    letter-spacing: -0.02em;
+    line-height: 1.4;
+  }
+}
+
 /* 手机首屏的横版 logo 当标题用 */
 .page-brand {
   margin: 0;
@@ -294,16 +306,16 @@
   align-items: center;
   justify-content: space-around;
   /**
-   * 两层写：第一行不透明，第二行半透明。
-   * 半透明那层只用 rgba 变量（--dock-bg），不用 color-mix()。
-   * 安卓 WebView 有一大批还停在 Chrome 100 上下，不认识 color-mix，
-   * 遇到它会把整条 background 声明丢掉 → 变透明 → 透出 WebView 的白色底，
-   * 这就是「深色模式底部一条白条」的真正原因。第一行保证永远不会白。
+   * 底部导航必须是实色，不要半透明 + 模糊。
+   *
+   * 早先为了滚动时有「毛玻璃」层次感，写成 --dock-bg（0.9 透明度）加
+   * backdrop-filter。实际用起来是反效果：列表滚到下面，文字会隐隐约约
+   * 透出来一条，看着像没擦干净的脏底，尤其在深色模式下更明显。
+   * 保留原来的写法有第二个原因——安卓 WebView 有一大批还停在 Chrome 100
+   * 上下，不认识 color-mix 会把整条 background 声明丢掉，直接变透明，
+   * 那就是「深色底部一条白条」。现在直接给不透明色，两个问题一起没有了。
    */
   background: var(--surface);
-  background: var(--dock-bg);
-  backdrop-filter: saturate(180%) blur(18px);
-  -webkit-backdrop-filter: saturate(180%) blur(18px);
   border-top: 1px solid var(--line-2);
   z-index: 40;
 }
@@ -3269,9 +3281,8 @@
 }
 
 /* 收藏和上面的分类之间留一点空隙，表示它不是分类里的一项 */
-.desk-group-saved {
-  margin-top: 8px;
-}
+/* 收藏和上面的分类之间不留额外间距：容器 gap 是 1px，组内也是 1px，
+   原来这里加了 8px，看着像换了另一块，其实只是「不是分类」而已。 */
 
 .hot-inline-label {
   font-size: 11px;

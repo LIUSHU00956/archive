@@ -102,7 +102,7 @@ export function SearchPage({ items, onOpen, onKeep }: Props) {
     <div className="page wide">
       <header className="page-head">
         <div>
-          <h1 className="big-title">搜索</h1>
+          <h1 className="big-title mid">搜索</h1>
         </div>
         <button
           className={`web-toggle ${webOn ? "on" : ""}`}
