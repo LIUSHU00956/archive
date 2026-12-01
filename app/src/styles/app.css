@@ -120,10 +120,19 @@
   font-size: 13px;
 }
 
-/* 空态时提示语居中（像一句放在框里的话）；一旦开始输入就回到左对齐，
-   否则自己打进去的字也居中，读起来别扭。 */
-.search-box input:placeholder-shown {
+/* 空态的那句话：占住搜索框以下的整块空间，水平垂直都居中。
+   用 vh 而不是 dvh —— 老 WebView 不认 dvh 会把整条声明丢掉。 */
+.search-quote {
+  min-height: 300px; /* 兜底：内核太老时不至于贴到搜索框底下 */
+  min-height: calc(100vh - 300px);
+  display: grid;
+  place-items: center;
+  padding: 0 28px;
   text-align: center;
+  font-size: 14px;
+  line-height: 1.75;
+  letter-spacing: 0.01em;
+  color: var(--ink-3);
 }
 
 .chips {
