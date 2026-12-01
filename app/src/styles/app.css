@@ -739,17 +739,6 @@
   margin-bottom: 9px;
 }
 
-.ai-tag {
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  padding: 2px 5px;
-  border-radius: 4px;
-  background: var(--fill-2);
-  color: var(--ink-3);
-  text-transform: none;
-}
-
 .in-title {
   width: 100%;
   font-size: 17px;

@@ -44,16 +44,8 @@ export function SearchPage({ items, onOpen }: Props) {
         />
       </div>
 
-      {q.trim() === "" ? (
-        <div className="empty">
-          <h4>输入关键词开始找</h4>
-          <p>
-            比如「网盘」「设计系统」
-            <br />
-            或者直接搜域名 github.com
-          </p>
-        </div>
-      ) : results.length === 0 ? (
+      {/* 空态不放说明：搜索框里的那句提示已经说明了怎么用，再写一遍是废话 */}
+      {q.trim() === "" ? null : results.length === 0 ? (
         <div className="empty">
           <h4>没有找到</h4>
           <p>换个词试试，或者去资料库里翻</p>

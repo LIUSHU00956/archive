@@ -130,15 +130,13 @@ export function CapturePage({
 
   const [metaState, setMetaState] = useState<MetaState>("idle");
   const [aiState, setAiState] = useState<AiState>("idle");
-  const [aiFilled, setAiFilled] = useState({ note: false, category: false, tags: false });
 
-  /** 用户手动改过的字段，抓取结果和 AI 都不再覆盖；也用来控制 AI 角标 */
+  /** 用户手动改过的字段，抓取结果和 AI 都不再覆盖 */
   const touched = useRef<Record<AiSlot, boolean>>({ note: false, category: false, tags: false });
   const seq = useRef(0);
 
   const markTouched = (slot: AiSlot) => {
     touched.current[slot] = true;
-    setAiFilled((prev) => (prev[slot] ? { ...prev, [slot]: false } : prev));
   };
 
   const askDelete = () => {
@@ -154,7 +152,6 @@ export function CapturePage({
 
   const resetAi = () => {
     setAiState("idle");
-    setAiFilled({ note: false, category: false, tags: false });
     touched.current = { note: false, category: false, tags: false };
   };
 
@@ -200,20 +197,9 @@ export function CapturePage({
         setAiState("fail");
         return;
       }
-      const applied = { note: false, category: false, tags: false };
-      if (!touched.current.note && f.note) {
-        setDoc(docFromText(f.note));
-        applied.note = true;
-      }
-      if (!touched.current.category && f.category) {
-        setCategory(f.category);
-        applied.category = true;
-      }
-      if (!touched.current.tags && f.tags?.length) {
-        setTags(f.tags.join(" "));
-        applied.tags = true;
-      }
-      setAiFilled(applied);
+      if (!touched.current.note && f.note) setDoc(docFromText(f.note));
+      if (!touched.current.category && f.category) setCategory(f.category);
+      if (!touched.current.tags && f.tags?.length) setTags(f.tags.join(" "));
       setAiState("done");
     });
   };
@@ -696,9 +682,7 @@ export function CapturePage({
       {phase === "single" ? (
         <>
           <div className="field" style={{ marginTop: 20 }}>
-            <div className="f-label">
-              标题<span className="ai-tag">自动</span>
-            </div>
+            <div className="f-label">标题</div>
             <input
               className="in-title"
               value={title}
@@ -711,10 +695,7 @@ export function CapturePage({
 
           <div className="field">
             <div className="f-label">
-              <span>
-                {noteFirst ? "正文" : "备注"}
-                {aiFilled.note ? <span className="ai-tag">AI</span> : null}
-              </span>
+              <span>{noteFirst ? "正文" : "备注"}</span>
               <span className="label-acts">
                 {/* HTML 导入只对笔记型分类有意义：软件包 / 资源是链接记录，不提供 */}
                 {noteFirst ? (
@@ -784,9 +765,7 @@ export function CapturePage({
           {noteFirst ? linkField : null}
 
           <div className="field">
-            <div className="f-label">
-              分类{aiFilled.category ? <span className="ai-tag">AI</span> : null}
-            </div>
+            <div className="f-label">分类</div>
             <div className="cat-row">
               {CATEGORIES.map((c) => (
                 <button
@@ -805,9 +784,7 @@ export function CapturePage({
           </div>
 
           <div className="field">
-            <div className="f-label">
-              标签{aiFilled.tags ? <span className="ai-tag">AI</span> : null}
-            </div>
+            <div className="f-label">标签</div>
             <input
               className="in-line"
               value={tags}
