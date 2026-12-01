@@ -13,6 +13,9 @@
  * 下载站/聚合站直接丢弃 —— 这是和"浏览器搜出来"最本质的差别。
  */
 
+/** 构建标记：每次改这个文件就 +1，用来在 ?debug=1 时确认线上跑的是哪一版 */
+const BUILD = "s3";
+
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
@@ -274,7 +277,7 @@ function parseDDG(html) {
 async function viaDDG(q) {
   const r = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}&kl=cn-zh`, {
     headers: { "user-agent": UA, accept: "text/html", "accept-language": "zh-CN,zh;q=0.9" },
-    signal: AbortSignal.timeout(4000),
+    signal: AbortSignal.timeout(3000),
   });
   if (!r.ok || r.status === 202) throw new Error(`ddg ${r.status}`);
   const html = await r.text();
@@ -327,7 +330,7 @@ async function viaJina(q) {
   const target = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`;
   const r = await fetch(`https://r.jina.ai/${target}`, {
     headers: { accept: "text/html", "x-return-format": "html", "user-agent": UA },
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(6000),
   });
   if (!r.ok) throw new Error(`jina ${r.status}`);
   const html = await r.text();
@@ -651,6 +654,7 @@ export async function onRequestGet({ request, env }) {
 
   const body = {
     ok: true,
+    build: BUILD,
     q,
     rewritten,
     intent: scores,
