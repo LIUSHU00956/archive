@@ -12,13 +12,20 @@
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <item name="android:background">@null</item>
+        <!-- 窗口底色不能留 @null：Android 15 起导航栏可被系统强制做成透明，
+             这时从导航栏位置透出来的就是这层窗口底色。@null = 不画 = 系统白，
+             深色模式下就成了一条白边。跟着 chrome_bg 走才有底可透。 -->
+        <item name="android:background">@color/chrome_bg</item>
+        <item name="android:windowBackground">@color/chrome_bg</item>
         <!-- 状态栏/导航栏必须和网页 .app 的 background 同色（surface 变量），
              否则手机上会出现「中间白、上下灰」的分层。深浅由 values-night 切 -->
         <item name="android:statusBarColor">@color/chrome_bg</item>
         <item name="android:windowLightStatusBar">@bool/chrome_light_icons</item>
         <item name="android:navigationBarColor">@color/chrome_bg</item>
         <item name="android:windowLightNavigationBar">@bool/chrome_light_icons</item>
+        <!-- 系统给导航栏自动加的那层半透明遮罩会跟主题色打架，关掉 -->
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
     </style>
 
 

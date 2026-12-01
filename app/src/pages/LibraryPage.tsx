@@ -4,9 +4,16 @@ import { domainOf } from "../lib/parse";
 import { PlatformTag } from "../components/PlatformTag";
 import { timeAgo } from "../lib/format";
 import { summarize } from "../lib/doc";
+import { HotPanel } from "../components/HotPanel";
+import { SavedList } from "../components/SavedList";
 import { CATEGORIES, type Item } from "../lib/types";
+import type { HotItem } from "../lib/hot";
+import type { SavedLink } from "../lib/saved";
 
 const TABS = ["全部", ...CATEGORIES] as const;
+
+/** 首页内容区当前看的是哪一格：资料库 / 窗口（热点）/ 收藏 */
+export type Shelf = "lib" | "hot" | "saved";
 
 /** 列表摘要：优先用富文本的纯文本副本，老记录退回 note */
 const blurb = (it: Item) => summarize(it.plain || it.note || "", 80);
@@ -21,6 +28,14 @@ interface Props {
   /** 桌面三栏模式：分类移到左侧导航，这里换成「标题 + 搜索 + 新建」的头 */
   desk?: boolean;
   activeId?: string | null;
+
+  /* ---- 窗口与收藏 ---- */
+  shelf: Shelf;
+  onShelf: (s: Shelf) => void;
+  saved: SavedLink[];
+  savedUrls: Set<string>;
+  onSaveHot: (h: HotItem) => void;
+  onRemoveSaved: (id: string) => void;
 }
 
 function shortDate(iso: string): string {
@@ -38,6 +53,12 @@ export function LibraryPage({
   syncing,
   desk,
   activeId,
+  shelf,
+  onShelf,
+  saved,
+  savedUrls,
+  onSaveHot,
+  onRemoveSaved,
 }: Props) {
   const [q, setQ] = useState("");
 
@@ -53,26 +74,35 @@ export function LibraryPage({
     : base;
 
   if (desk) {
+    const onSaved = shelf === "saved";
     return (
       <div className="desk-col">
         <header className="desk-head">
-          <h2 className="desk-h2">{cat}</h2>
-          <div className="desk-search">
-            <Icon name="search" size={13} />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="搜索资料库"
-              spellCheck={false}
-            />
-          </div>
-          <button className="btn-main desk-new" onClick={onNew}>
-            <Icon name="plus" size={13} />
-            新建
-          </button>
+          <h2 className="desk-h2">{onSaved ? "收藏" : cat}</h2>
+          {onSaved ? (
+            <span className="desk-count">{saved.length}</span>
+          ) : (
+            <div className="desk-search">
+              <Icon name="search" size={13} />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="搜索资料库"
+                spellCheck={false}
+              />
+            </div>
+          )}
+          {onSaved ? null : (
+            <button className="btn-main desk-new" onClick={onNew}>
+              <Icon name="plus" size={13} />
+              新建
+            </button>
+          )}
         </header>
 
-        {list.length === 0 ? (
+        {onSaved ? (
+          <SavedList items={saved} desk onRemove={onRemoveSaved} />
+        ) : list.length === 0 ? (
           <div className="empty" style={{ paddingTop: 60 }}>
             <p>{kw ? `没有匹配「${q}」的记录` : cat === "全部" ? "这里还是空的" : `「${cat}」里还没有东西`}</p>
             <span>{kw ? "换个词试试" : "点右上角新建，贴一段内容或直接手填"}</span>
@@ -130,21 +160,51 @@ export function LibraryPage({
         </h1>
       </header>
 
+      {/* 分类模块，后面接两个非分类的入口：窗口（热点）和收藏。
+          窗口是「今天外面在讲什么」，收藏是「我打算之后读」，
+          两者都不属于资料库的任何一类，所以放在分类之后单独成格。 */}
       <div className="chips" role="tablist">
         {TABS.map((t) => (
           <button
             key={t}
             role="tab"
-            aria-selected={cat === t}
-            className={`chip ${cat === t ? "on" : ""}`}
-            onClick={() => onCat(t)}
+            aria-selected={shelf === "lib" && cat === t}
+            className={`chip ${shelf === "lib" && cat === t ? "on" : ""}`}
+            onClick={() => {
+              onShelf("lib");
+              onCat(t);
+            }}
           >
             {t}
           </button>
         ))}
+        <button
+          role="tab"
+          aria-selected={shelf === "hot"}
+          className={`chip chip-extra ${shelf === "hot" ? "on" : ""}`}
+          onClick={() => onShelf("hot")}
+        >
+          <Icon name="spark" size={12} />
+          窗口
+        </button>
+        {saved.length > 0 ? (
+          <button
+            role="tab"
+            aria-selected={shelf === "saved"}
+            className={`chip chip-extra ${shelf === "saved" ? "on" : ""}`}
+            onClick={() => onShelf("saved")}
+          >
+            收藏
+            <span className="chip-num">{saved.length}</span>
+          </button>
+        ) : null}
       </div>
 
-      {list.length === 0 ? (
+      {shelf === "hot" ? (
+        <HotPanel inline onSave={onSaveHot} savedUrls={savedUrls} />
+      ) : shelf === "saved" ? (
+        <SavedList items={saved} onRemove={onRemoveSaved} />
+      ) : list.length === 0 ? (
         <div className="empty">
           <h4>{cat === "全部" ? "这里还是空的" : `「${cat}」里还没有东西`}</h4>
         </div>

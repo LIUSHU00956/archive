@@ -1,10 +1,15 @@
 import { Icon } from "./Icon";
 import { CATEGORIES, type Item } from "../lib/types";
+import type { Shelf } from "../pages/LibraryPage";
 
 interface Props {
   items: Item[];
   cat: string;
+  /** 中栏当前看的是资料库分类、窗口还是收藏 */
+  shelf: Shelf;
+  savedCount: number;
   onCat: (c: string) => void;
+  onSaved: () => void;
   onSearch: () => void;
   onMe: () => void;
   onHome: () => void;
@@ -12,7 +17,18 @@ interface Props {
   navActive?: "search" | "me" | null;
 }
 
-export function DeskNav({ items, cat, onCat, onSearch, onMe, onHome, navActive }: Props) {
+export function DeskNav({
+  items,
+  cat,
+  shelf,
+  savedCount,
+  onCat,
+  onSaved,
+  onSearch,
+  onMe,
+  onHome,
+  navActive,
+}: Props) {
   const countOf = (c: string) => (c === "全部" ? items.length : items.filter((i) => i.category === c).length);
 
   return (
@@ -34,13 +50,25 @@ export function DeskNav({ items, cat, onCat, onSearch, onMe, onHome, navActive }
         {["全部", ...CATEGORIES].map((c) => (
           <button
             key={c}
-            className={`desk-item ${!navActive && cat === c ? "on" : ""}`}
+            className={`desk-item ${!navActive && shelf === "lib" && cat === c ? "on" : ""}`}
             onClick={() => onCat(c)}
           >
             <span>{c}</span>
             <span className="desk-num">{countOf(c)}</span>
           </button>
         ))}
+      </nav>
+
+      {/* 收藏不是分类：分类讲「这条记录属于哪一类」，收藏讲「我打算之后读」。
+          所以单列一格，不混在分类列表里 */}
+      <nav className="desk-group desk-group-saved">
+        <button
+          className={`desk-item ${!navActive && shelf === "saved" ? "on" : ""}`}
+          onClick={onSaved}
+        >
+          <span>收藏</span>
+          <span className="desk-num">{savedCount}</span>
+        </button>
       </nav>
 
       {/* 这里原来有一项「标签 N」，点下去其实只是打开搜索页 —— 名不副实，已去掉。

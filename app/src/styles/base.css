@@ -74,4 +74,10 @@ a {
   body {
     background: var(--surface);
   }
+
+  /* html 也铺一层：WebView 里偶尔会有几像素的「画布」露出（回弹、手势条、
+     地址栏收起的过程），body 的背景不一定能盖到那里，露白就在所难免。 */
+  html {
+    background: var(--surface);
+  }
 }

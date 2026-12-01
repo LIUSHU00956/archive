@@ -137,8 +137,11 @@
 
 .chips {
   display: flex;
+  /* 分类后面还跟着「窗口」「收藏」，一行放不下。原来是横向滚动，
+     新加的两个入口直接被推到屏幕外，等于没有入口；改成换行，全部可见。 */
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
+  overflow: visible;
   scrollbar-width: none;
   margin-bottom: 6px;
   padding-bottom: 2px;
@@ -2948,4 +2951,331 @@
   50% {
     opacity: 0.45;
   }
+}
+
+/* ============================================================
+   窗口（热点）与收藏
+   ------------------------------------------------------------
+   这两个入口手机和桌面都有，所以样式写在媒体查询外面，
+   桌面特有的部分单独用 .desk- 前缀收口。
+   ============================================================ */
+
+/* 分类条里的图标与计数：加在分类模块后面的「窗口」「收藏」用得上 */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chip svg {
+  flex: none;
+}
+
+.chip-num {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.55;
+}
+
+/* 类型徽标（AI / 机器人 …）：桌面的列表行也用这个 */
+.hot-topic {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--fill);
+  color: var(--ink-2);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+/* 已收藏的按钮：不再变色，点一下给个提示就好 */
+.hot-save.on {
+  color: var(--ink-3);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* ---------- 手机主页里的内嵌形态 ---------- */
+
+.hot-inline {
+  margin-top: 2px;
+}
+
+.hot-inline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 2px 6px;
+}
+
+.hot-inline .hot-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  color: var(--ink-3);
+}
+
+.hot-inline-sub {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.hot-inline .hot-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 手机上不加固定行高：标题两行还是一行由内容决定，行与行之间用细线分隔 */
+.hot-inline .hot-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line-2);
+}
+
+.hot-inline .hot-row:first-child {
+  border-top: 0;
+}
+
+.hot-inline .hot-no {
+  flex: none;
+  width: 16px;
+  padding-top: 3px;
+  font-size: 10.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+.hot-inline .hot-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.hot-inline .hot-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.hot-inline .hot-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.hot-inline .hot-meta .dot {
+  color: var(--line);
+}
+
+.hot-inline .hot-save {
+  flex: none;
+  height: 26px;
+  margin-top: 2px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-3);
+  background: var(--fill);
+  transition: background 0.15s, color 0.15s;
+}
+
+.hot-inline .hot-save:active {
+  background: var(--fill-2);
+}
+
+.hot-inline .hot-state {
+  padding: 26px 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.hot-inline .hot-state p {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.hot-inline .hot-state span {
+  font-size: 11.5px;
+}
+
+.hot-inline .hot-skel {
+  height: 58px;
+  margin: 12px 0;
+  border-radius: 8px;
+  background: var(--fill);
+  animation: skelpulse 1.3s ease-in-out infinite;
+}
+
+/* ---------- 收藏列表 ---------- */
+
+.saved-empty {
+  padding: 64px 0;
+}
+
+.saved-group + .saved-group {
+  margin-top: 20px;
+}
+
+/* ul 自带 40px 的缩进，不冲掉的话每行都缩在右边一大截 */
+.saved-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-day {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+
+.saved-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.saved-row:last-child {
+  border-bottom: 0;
+}
+
+.saved-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.saved-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.saved-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.saved-meta .dot {
+  color: var(--line);
+}
+
+.saved-topic {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--fill);
+  color: var(--ink-2);
+  font-size: 10px;
+}
+
+.saved-x {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--ink-3);
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.saved-row:hover .saved-x {
+  opacity: 1;
+}
+
+.saved-x:hover {
+  background: var(--fill);
+  color: var(--ink);
+}
+
+/* 触屏没有 hover，移除按钮常显，否则永远点不到 */
+@media (hover: none) {
+  .saved-x {
+    opacity: 1;
+  }
+}
+
+/* 手机上不管有没有 hover 能力都常显：手指点开一行是想读，
+   想删也能立刻看见那个叉，不用试探性地点一下 */
+@media (max-width: 899px) {
+  .saved-x {
+    opacity: 1;
+  }
+}
+
+/* 桌面中栏：行距、圆角和左边的资料库列表对齐 */
+.desk-saved {
+  flex: 1;
+  padding: 6px 8px 12px;
+  overflow-y: auto;
+}
+
+.desk-saved .saved-day {
+  padding: 10px 12px 4px;
+}
+
+.desk-saved .saved-row {
+  padding: 12px;
+  border-bottom: 0;
+  border-radius: 9px;
+}
+
+.desk-saved .saved-row:hover {
+  background: var(--fill);
+}
+
+.desk-saved .saved-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.desk-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 收藏和上面的分类之间留一点空隙，表示它不是分类里的一项 */
+.desk-group-saved {
+  margin-top: 8px;
+}
+
+.hot-inline-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  color: var(--ink-3);
 }

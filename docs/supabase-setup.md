@@ -125,6 +125,9 @@ using (bucket_id = 'item-images' and (storage.foldername(name))[1] = auth.uid():
 跑完没有红字就成功了。左侧 **Table Editor** 能看到 `items` 表。
 
 > **表已经建过？** 不用重来。打开 `docs/richtext.sql`，整段跑一次，它会补上 `content` / `plain` 两列、建好图片桶和策略，并把分享函数更新到能返回正文。
+>
+> **要用「收藏」（窗口里收链接）的话**，再跑一次 `docs/saved.sql`：建一张 `saved_links` 表。
+> 不跑也能用——收藏会退化成只存在本机（localStorage），换设备看不到。
 
 ---
 

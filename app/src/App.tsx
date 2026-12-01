@@ -10,10 +10,19 @@ import { AuthPage } from "./pages/AuthPage";
 import { SharedPage } from "./pages/SharedPage";
 import { HotPanel } from "./components/HotPanel";
 import { cachedItems, deleteItem, fetchItems, signOut, subscribeChanges } from "./lib/api";
+import {
+  cachedSaved,
+  fetchSaved,
+  saveLink,
+  savedUrlSet,
+  unsaveLink,
+  type SavedLink,
+} from "./lib/saved";
 import { supabase, supabaseEnabled } from "./lib/supabase";
 import { bindNativeBack, syncNativeStatusBar } from "./lib/native";
 import type { Item } from "./lib/types";
 import type { HotItem } from "./lib/hot";
+import type { Shelf } from "./pages/LibraryPage";
 import { CATEGORIES } from "./lib/types";
 
 type View = "library" | "detail" | "capture" | "search" | "settings";
@@ -49,10 +58,15 @@ export default function App() {
   });
   const [items, setItems] = useState<Item[]>(() => cachedItems());
   const [cat, setCat] = useState<string>("全部");
+  /** 首页内容区当前看的是资料库、窗口还是收藏 */
+  const [shelf, setShelf] = useState<Shelf>("lib");
+  /** 收藏：只存外部链接，和资料库记录是两回事 */
+  const [saved, setSaved] = useState<SavedLink[]>(() => cachedSaved());
+  const savedUrls = savedUrlSet(saved);
   const [activeId, setActiveId] = useState<string | null>(
     () => new URLSearchParams(location.search).get("id"),
   );
-  /** 从热点点「收藏」带过来的预填值，只在新建时用一次 */
+  /** 搜索页「存进资料库」带过来的预填值，只在新建时用一次 */
   const [hotPreset, setHotPreset] = useState<
     { title: string; url: string; category: string } | undefined
   >(undefined);
@@ -78,6 +92,12 @@ export default function App() {
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, []);
+
+  /* 桌面没有「窗口」这一格（它就是右栏本身）。从手机宽度拉宽到桌面时把它归位，
+     否则中栏停在分类列表、左栏却没有任何一项是选中态 */
+  useEffect(() => {
+    if (desk && shelf === "hot") setShelf("lib");
+  }, [desk, shelf]);
 
   /* ---------- 导航与历史 ---------- */
   /* 手机上左滑右滑 / 系统返回键都是「浏览器后退」。以前全是 React 内部状态，
@@ -231,6 +251,15 @@ export default function App() {
     }
   }, [showToast]);
 
+  /** 收藏量小，失败也不提示：拉不到就用本机那份，不该为此弹一个错 */
+  const refreshSaved = useCallback(async () => {
+    try {
+      setSaved(await fetchSaved());
+    } catch {
+      /* 忽略 */
+    }
+  }, []);
+
   useEffect(() => {
     if (!supabaseEnabled || !supabase) {
       setReady(true);
@@ -262,6 +291,12 @@ export default function App() {
     if (!userId) return;
     return subscribeChanges(() => void refresh());
   }, [userId, refresh]);
+
+  /* 登录态就绪后拉一次收藏；切换账号也会重拉 */
+  useEffect(() => {
+    if (!ready) return;
+    void refreshSaved();
+  }, [ready, userId, refreshSaved]);
 
   const openItem = (id: string) => {
     go({ view: "detail", id });
@@ -305,13 +340,33 @@ export default function App() {
     go({ view: "capture" });
   };
 
-  /** 热点里点收藏：直接进新建页，标题/链接/分类都带好，可改 */
-  const pickHot = (h: HotItem) => {
-    setEditing(null);
-    setHotPreset({ title: h.title, url: h.url, category: h.category });
-    setDefaultCat(h.category);
-    setCaptureKey((k) => k + 1);
-    go({ view: "capture" });
+  /** 窗口里点收藏：只记一条链接，不生成资料库记录 —— 之后点开直接跳原文 */
+  const saveHot = async (h: HotItem) => {
+    if (savedUrls.has(h.url)) {
+      showToast("已经在收藏里了");
+      return;
+    }
+    try {
+      const link = await saveLink(h);
+      setSaved((prev) => (prev.some((x) => x.url === link.url) ? prev : [link, ...prev]));
+      showToast("已收藏");
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "收藏失败");
+    }
+  };
+
+  const removeSaved = async (id: string) => {
+    const next = saved.filter((x) => x.id !== id);
+    setSaved(next);
+    // 最后一条也移走了就把视图送回资料库，免得停在一张空页上、
+    // 而「收藏」那个入口已经不在了，连退回去的地方都没有
+    if (next.length === 0 && shelf === "saved") setShelf("lib");
+    try {
+      await unsaveLink(id);
+      showToast("已移除");
+    } catch {
+      showToast("移除失败");
+    }
   };
 
   const activeItem = items.find((i) => i.id === activeId) ?? null;
@@ -372,6 +427,12 @@ export default function App() {
       syncing={syncing}
       desk={isDesk}
       activeId={isDesk ? (panelItem?.id ?? null) : activeId}
+      shelf={shelf}
+      onShelf={setShelf}
+      saved={saved}
+      savedUrls={savedUrls}
+      onSaveHot={(h) => void saveHot(h)}
+      onRemoveSaved={(id) => void removeSaved(id)}
     />
   );
 
@@ -426,7 +487,7 @@ export default function App() {
           items={items}
           onOpen={openItem}
           onKeep={(preset) => {
-            // 站外结果收进资料库：走和「热点收藏」同一条预填通路，标题/链接/分类都带上
+            // 站外结果「存进资料库」= 真的建一条记录：带上标题/链接/分类进新建页，可改可补笔记
             setHotPreset(preset);
             go({ view: "capture" });
           }}
@@ -458,6 +519,8 @@ export default function App() {
         <DeskNav
           items={items}
           cat={cat}
+          shelf={shelf}
+          savedCount={saved.length}
           navActive={
             view === "search"
               ? "search"
@@ -467,12 +530,18 @@ export default function App() {
           }
           onCat={(c) => {
             setCat(c);
+            setShelf("lib");
+            go({ view: "library" });
+          }}
+          onSaved={() => {
+            setShelf("saved");
             go({ view: "library" });
           }}
           onSearch={() => go({ view: "search" })}
           onMe={() => go({ view: "settings" })}
           onHome={() => {
             setCat("全部");
+            setShelf("lib");
             go({ view: "library" });
           }}
         />
@@ -483,7 +552,7 @@ export default function App() {
             {panelItem ? (
               detailEl(true)
             ) : (
-              <HotPanel onPick={pickHot} />
+              <HotPanel onSave={(h) => void saveHot(h)} savedUrls={savedUrls} />
             )}
           </>
         ) : (
@@ -511,7 +580,11 @@ export default function App() {
         <nav className="dock">
           <button
             className={view === "library" ? "on" : ""}
-            onClick={() => go({ view: "library" })}
+            onClick={() => {
+              // 底栏「资料库」= 回到列表本身；停在「窗口」「收藏」时点它就是退回去
+              setShelf("lib");
+              go({ view: "library" });
+            }}
           >
             <Icon name="stack" size={19} />
             资料库

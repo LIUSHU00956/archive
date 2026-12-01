@@ -1,6 +1,7 @@
 package cn.shuive.archive;
 
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.view.Window;
 
@@ -16,6 +17,9 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * 所以 styles.xml 里的 values-night 追不上——深色页面配白色导航栏就是这么来的。
  *
  * StatusBar 插件只管顶部，底部没有对应能力，这里补一个最小方法。
+ *
+ * 另外还有一个同样表现、但成因不同的白边：新系统会把导航栏做成透明，
+ * 位置透出来的是窗口底色。所以这里连窗口底色一起刷，两条路都堵掉。
  */
 @CapacitorPlugin(name = "Chrome")
 public class ChromePlugin extends Plugin {
@@ -29,11 +33,29 @@ public class ChromePlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             try {
                 Window window = getActivity().getWindow();
-                window.setNavigationBarColor(Color.parseColor(color));
+                final int barColor = Color.parseColor(color);
+
+                window.setNavigationBarColor(barColor);
+
+                /**
+                 * 窗口底色也刷成同一个颜色。
+                 *
+                 * Android 15 起系统可以让导航栏变透明，targetSdk 35+ 更是直接忽略
+                 * setNavigationBarColor；Android 16 对所有应用强制 edge-to-edge。
+                 * 那之后导航栏位置透出来的是「窗口底色」，主题里没设窗口底色时
+                 * 就是系统白 —— 深色模式下底部一条白边，改多少次导航栏颜色都没用。
+                 */
+                window.setBackgroundDrawable(new ColorDrawable(barColor));
+
+                // 系统会给导航栏叠一层半透明遮罩，跟主题色叠出来是另一个色，关掉
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    window.setNavigationBarContrastEnforced(false);
+                    window.setStatusBarContrastEnforced(false);
+                }
 
                 // 导航栏图标的明暗从 API 26 起才可调；低版本保持系统默认
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    window.setNavigationBarDividerColor(Color.parseColor(color));
+                    window.setNavigationBarDividerColor(barColor);
                     WindowCompat.getInsetsController(window, window.getDecorView())
                             .setAppearanceLightNavigationBars(darkIcons);
                 }

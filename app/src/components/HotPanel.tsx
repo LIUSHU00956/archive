@@ -4,8 +4,15 @@ import { timeAgo } from "../lib/format";
 import { listHot, type HotItem } from "../lib/hot";
 
 interface Props {
-  /** 点「收藏」：交给上层预填新建页 */
-  onPick: (h: HotItem) => void;
+  /** 点「收藏」：收进收藏夹（只存链接，不新建资料库记录） */
+  onSave: (h: HotItem) => void;
+  /**
+   * 手机主页里的用法：和分类模块并排，点开就是一整页列表。
+   * 这种形态下不折叠、不按高度等分 —— 高度由内容决定，跟着页面滚。
+   */
+  inline?: boolean;
+  /** 已经收藏过的 URL：按钮变成「已收藏」，免得点两次 */
+  savedUrls?: Set<string>;
 }
 
 /** 记住上次是展开还是收起，默认收起 */
@@ -19,15 +26,14 @@ const ROW_MAX = 96;
 const ROW_FALLBACK = 8;
 
 /**
- * 三级栏的未选中状态：一页可以一键收进资料库的候选。
+ * 「窗口」：一页可以一键收进收藏的候选。
  *
- * 默认收起，只留一条标题；点开才去拉数据（收起状态不请求、不占流量）。
- * 展开状态记在 localStorage，用习惯了不用每次重新点。
+ * 桌面是三级栏的未选中状态，默认收起，只留一条标题；点开才去拉数据。
+ * 手机是主页里的一块，永远展开、跟着页面滚。
  *
- * 条数不写死：用 ResizeObserver 量面板的可用高度，再按行等分填满。
- * 写死 7 条在 1080 的屏幕上会空一大块；全给 18 条又得往下滚一屏。
+ * 桌面条数不写死：用 ResizeObserver 量面板可用高度，再按行等分填满。
  */
-export function HotPanel({ onPick }: Props) {
+export function HotPanel({ onSave, inline, savedUrls }: Props) {
   const [open, setOpen] = useState<boolean>(() => {
     try {
       return localStorage.getItem(STORE_KEY) === "1";
@@ -44,15 +50,18 @@ export function HotPanel({ onPick }: Props) {
   const bodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (inline) return;
     try {
       localStorage.setItem(STORE_KEY, open ? "1" : "0");
     } catch {
       /* 隐私模式下写不进去，忽略 */
     }
-  }, [open]);
+  }, [open, inline]);
 
   useEffect(() => {
-    if (!open || items) return;
+    // 内嵌形态没有「收起」这一层，进来就取
+    if (!inline && !open) return;
+    if (items) return;
     let alive = true;
     listHot()
       .then((list) => {
@@ -64,7 +73,7 @@ export function HotPanel({ onPick }: Props) {
     return () => {
       alive = false;
     };
-  }, [open, items]);
+  }, [open, items, inline]);
 
   const measure = useCallback(() => {
     const panel = panelRef.current;
@@ -80,7 +89,7 @@ export function HotPanel({ onPick }: Props) {
   }, []);
 
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open || inline) return;
     let alive = true;
     measure();
     const ro = new ResizeObserver(measure);
@@ -96,7 +105,7 @@ export function HotPanel({ onPick }: Props) {
       alive = false;
       ro.disconnect();
     };
-  }, [open, items, measure]);
+  }, [open, items, measure, inline]);
 
   const toggle = () => setOpen((v) => !v);
 
@@ -110,6 +119,69 @@ export function HotPanel({ onPick }: Props) {
       ? Math.min(Math.floor(avail / shown), ROW_MAX)
       : 0;
 
+  const row = (h: HotItem, i: number, fixed: number) => {
+    const saved = savedUrls?.has(h.url) ?? false;
+    return (
+      <li className="hot-row" key={h.id} style={fixed ? { height: fixed } : undefined}>
+        <span className="hot-no">{String(i + 1).padStart(2, "0")}</span>
+        <div className="hot-main">
+          <a className="hot-title" href={h.url} target="_blank" rel="noreferrer noopener">
+            {h.title}
+          </a>
+          <div className="hot-meta">
+            {h.topic ? <span className="hot-topic">{h.topic}</span> : null}
+            <span>{h.source}</span>
+            {h.publishedAt ? (
+              <>
+                <span className="dot">·</span>
+                <span>{timeAgo(h.publishedAt)}</span>
+              </>
+            ) : null}
+          </div>
+        </div>
+        <button
+          className={`hot-save ${saved ? "on" : ""}`}
+          onClick={() => onSave(h)}
+          title={saved ? "已在收藏里" : "收进收藏"}
+        >
+          {saved ? "已收藏" : "收藏"}
+        </button>
+      </li>
+    );
+  };
+
+  const body = (fixed: boolean) =>
+    items === null ? (
+      <ul className="hot-list">
+        {[0, 1, 2, 3].map((k) => (
+          <li className="hot-skel" key={k} />
+        ))}
+      </ul>
+    ) : items.length === 0 ? (
+      <div className="hot-state">
+        <p>暂时没有新的推荐</p>
+        <span>过一会儿再来看看</span>
+      </div>
+    ) : (
+      <ul className="hot-list">
+        {items.slice(0, inline ? total : shown).map((h, i) => row(h, i, fixed ? rowH : 0))}
+      </ul>
+    );
+
+  if (inline) {
+    return (
+      <section className="hot-inline">
+        <header className="hot-inline-head">
+          {/* 标签页已经写着「窗口」了，这里重复一遍没信息量，
+              换成一句说明这堆是什么的短句，右边只留条数 */}
+          <span className="hot-inline-label">今天值得读的</span>
+          <span className="hot-inline-sub">{total > 0 ? `${total} 条` : ""}</span>
+        </header>
+        <div className="hot-inline-body">{body(false)}</div>
+      </section>
+    );
+  }
+
   return (
     <aside className="panel hot-panel" ref={panelRef}>
       <button
@@ -117,11 +189,11 @@ export function HotPanel({ onPick }: Props) {
         ref={headRef}
         onClick={toggle}
         aria-expanded={open}
-        title={open ? "收起" : "展开值得一看"}
+        title={open ? "收起" : "展开窗口"}
       >
         <span className="hot-brand">
           <Icon name="spark" size={13} />
-          值得一看
+          窗口
         </span>
         <span className="hot-head-right">
           <Icon name="chevron" size={13} className={`hot-chev${open ? " up" : ""}`} />
@@ -130,52 +202,7 @@ export function HotPanel({ onPick }: Props) {
 
       {open ? (
         <div className="panel-body hot-body" ref={bodyRef}>
-          {items === null ? (
-            <p className="hot-state">正在取…</p>
-          ) : items.length === 0 ? (
-            <div className="hot-state">
-              <p>暂时没有新的推荐</p>
-              <span>左边点一条记录就能看内容</span>
-            </div>
-          ) : (
-            <ul className="hot-list">
-              {(items ?? []).slice(0, shown).map((h, i) => (
-                <li
-                  className="hot-row"
-                  key={h.id}
-                  style={rowH ? { height: rowH } : undefined}
-                >
-                  <span className="hot-no">{String(i + 1).padStart(2, "0")}</span>
-                  <div className="hot-main">
-                    <a
-                      className="hot-title"
-                      href={h.url}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                    >
-                      {h.title}
-                    </a>
-                    <div className="hot-meta">
-                      <span>{h.source}</span>
-                      {h.publishedAt ? (
-                        <>
-                          <span className="dot">·</span>
-                          <span>{timeAgo(h.publishedAt)}</span>
-                        </>
-                      ) : null}
-                    </div>
-                  </div>
-                  <button
-                    className="hot-save"
-                    onClick={() => onPick(h)}
-                    title="收进资料库"
-                  >
-                    收藏
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          {body(true)}
         </div>
       ) : (
         <button className="hot-closed" onClick={toggle}>
