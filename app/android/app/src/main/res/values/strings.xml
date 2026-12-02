@@ -4,4 +4,7 @@
     <string name="title_activity_main">Archive</string>
     <string name="package_name">cn.shuive.archive</string>
     <string name="custom_url_scheme">cn.shuive.archive</string>
+    <string name="accessibility_label">Archive 取屏</string>
+    <!-- 这句会出现在系统「无障碍」列表里，用户是照着它决定给不给权限的，要如实写 -->
+    <string name="accessibility_desc">只用于在点悬浮球时截取当前屏幕，并把屏幕上的文字识别下来存进你的资料库。不读取界面控件、不监听输入、不上传截图。</string>
 </resources>

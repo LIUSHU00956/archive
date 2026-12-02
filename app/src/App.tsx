@@ -20,7 +20,8 @@ import {
   type SavedLink,
 } from "./lib/saved";
 import { supabase, supabaseEnabled } from "./lib/supabase";
-import { bindNativeBack, syncNativeStatusBar } from "./lib/native";
+import { bindNativeBack, isNativeApp, syncNativeStatusBar } from "./lib/native";
+import { takeOverlayText } from "./lib/overlay";
 import type { Item } from "./lib/types";
 import type { HotItem } from "./lib/hot";
 import type { Shelf } from "./pages/LibraryPage";
@@ -196,9 +197,43 @@ export default function App() {
     [go],
   );
 
-  /* 给当前这条历史打个标记；之后每次导航由 go() 维护。
-     不依赖登录：本地模式（没配 Supabase）也要能一格一格退。 */
+  /**
+   * 取屏球存进资料库的内容。
+   *
+   * 原生侧把识别的文字写进本地存储，再把 App 拉到前台；这里回到前台时取一次，
+   * 有内容就直接铺进新建页。取完原生就清掉，来回切前台不会重复弹。
+   * 标题先取第一行 —— 屏幕上多半第一行就是标题；分类先给「技能知识」，
+   * 反正是新建页，用户自己能改。
+   */
   useEffect(() => {
+    if (!isNativeApp) return;
+    let alive = true;
+    const take = async () => {
+      const text = await takeOverlayText();
+      if (!alive || !text) return;
+      const first = text.split("\n").map((s) => s.trim()).find(Boolean) ?? "取屏内容";
+      setHotPreset({
+        title: first.slice(0, 60),
+        url: "",
+        category: "技能知识",
+        note: text,
+      });
+      setCaptureKey((k) => k + 1);
+      go({ view: "capture" });
+    };
+    void take();
+    const onVis = () => {
+      if (document.visibilityState === "visible") void take();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [go]);
+
+  /* 给当前这条历史打个标记；之后每次导航由 go() 维护。
+     不依赖登录：本地模式（没配 Supabase）也要能一格一格退。 */  useEffect(() => {
     if (!ready) return;
     if (!history.state || history.state.arc !== 1) {
       history.replaceState({ ...navRef.current, depth: 0 }, "");

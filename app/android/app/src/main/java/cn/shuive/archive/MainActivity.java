@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ChromePlugin.class);
+        registerPlugin(OverlayPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  只为了拿到「截屏」这一个能力。
+  canTakeScreenshot 是 API 30 起才有的属性，靠它调 AccessibilityService.takeScreenshot()，
+  好处是不用弹录屏授权、不显示「正在投放」，点一下截一张就结束。
+  不给 canRetrieveWindowContent，读不到别的应用的控件树 —— 权限够用就行，别多要。
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canRetrieveWindowContent="false"
+    android:canTakeScreenshot="true"
+    android:description="@string/accessibility_desc"
+    android:notificationTimeout="100" />

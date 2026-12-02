@@ -3,6 +3,13 @@ import { Icon } from "../components/Icon";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { fetchDeleted, purgeAll, purgeItem, restoreItem } from "../lib/api";
 import { timeAgo } from "../lib/format";
+import {
+  disableOverlay,
+  enableOverlay,
+  overlayStatus,
+  overlaySupported,
+  type OverlayStatus,
+} from "../lib/overlay";
 import type { Item } from "../lib/types";
 
 interface Props {
@@ -67,6 +74,62 @@ export function SettingsPage({
   useEffect(() => {
     void load();
   }, [load]);
+
+  /**
+   * 取屏球：球的状态只有原生知道（权限给了没、服务活着没），
+   * 所以每次回到前台都重新问一次 —— 用户可能是刚从系统设置里授权完回来的。
+   */
+  const [ov, setOv] = useState<OverlayStatus | null>(null);
+
+  useEffect(() => {
+    if (!overlaySupported) return;
+    let alive = true;
+    const sync = async () => {
+      const s = await overlayStatus();
+      if (alive) setOv(s);
+    };
+    void sync();
+    const onVis = () => {
+      if (document.visibilityState === "visible") void sync();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, []);
+
+  const toggleBall = async () => {
+    if (!overlaySupported) return;
+    if (ov?.running) {
+      setOv(await disableOverlay());
+      onToast("取屏球已关闭");
+      return;
+    }
+    const next = await enableOverlay();
+    setOv(next);
+    if (!next) {
+      onToast("原生没响应，重开一次 App 试试");
+    } else if (!next.overlay) {
+      onToast("先打开「显示在其他应用上层」");
+    } else if (!next.accessibility) {
+      onToast("再打开「无障碍」，找到 Archive 取屏");
+    } else if (next.running) {
+      onToast("球出现了，可以拖着换位置");
+    }
+  };
+
+  /** 一句话说清还差哪一步，省得用户在两行文字之间猜 */
+  const ballState = !ov ? "读取中" : ov.running ? "开着" : "关着";
+  const ballHint = !ov
+    ? ""
+    : !ov.overlay
+      ? "还差「显示在其他应用上层」权限，点这一行去开。"
+      : !ov.accessibility
+        ? "还差「无障碍」权限，点这一行去开。"
+        : ov.running
+          ? "点球取当前这一屏；不在用了就点这一行关掉。"
+          : "权限齐了，点这一行把球放到屏幕上。";
 
   /** 桌面端始终展开；手机端跟着折叠状态走 */
   const opened = desk || openTrash;
@@ -182,6 +245,20 @@ export function SettingsPage({
               <span className="k">同步</span>
               <span className="v">立即刷新</span>
             </div>
+            {/* 只有原生壳里才有这一行：浏览器上画不出悬浮球 */}
+            {overlaySupported ? (
+              <>
+                <div
+                  className="settings-row"
+                  onClick={() => void toggleBall()}
+                  style={{ cursor: "pointer" }}
+                >
+                  <span className="k">取屏球</span>
+                  <span className="v">{ballState}</span>
+                </div>
+                {ballHint ? <p className="settings-hint">{ballHint}</p> : null}
+              </>
+            ) : null}
           </div>
         </div>
 
