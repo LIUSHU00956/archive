@@ -13,6 +13,8 @@ export interface OverlayStatus {
   accessibility: boolean;
   /** 球现在在不在 */
   running: boolean;
+  /** 原生没回话 / 起不来时的原因。有值就说明这次没读懂，不是「关着」 */
+  error?: string;
 }
 
 type OverlayBridge = {
@@ -36,12 +38,34 @@ async function bridge(): Promise<OverlayBridge> {
 
 export const overlaySupported = isNativeApp;
 
+/** 原生迟迟不回话时，宁可显示「没响应」也别让页面永远停在「读取中」 */
+const CALL_TIMEOUT = 1800;
+
+function dead(error: string): OverlayStatus {
+  return { overlay: false, accessibility: false, running: false, error };
+}
+
+function reason(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  return msg === "timeout" ? "原生没回话" : msg.slice(0, 60);
+}
+
+async function ask<T>(run: (b: OverlayBridge) => Promise<T>): Promise<T> {
+  const b = await bridge();
+  return Promise.race([
+    run(b),
+    new Promise<T>((_, reject) => {
+      setTimeout(() => reject(new Error("timeout")), CALL_TIMEOUT);
+    }),
+  ]);
+}
+
 export async function overlayStatus(): Promise<OverlayStatus | null> {
   if (!isNativeApp) return null;
   try {
-    return await (await bridge()).status();
-  } catch {
-    return null;
+    return await ask((b) => b.status());
+  } catch (e) {
+    return dead(reason(e));
   }
 }
 
@@ -49,18 +73,18 @@ export async function overlayStatus(): Promise<OverlayStatus | null> {
 export async function enableOverlay(): Promise<OverlayStatus | null> {
   if (!isNativeApp) return null;
   try {
-    return await (await bridge()).enable();
-  } catch {
-    return null;
+    return await ask((b) => b.enable());
+  } catch (e) {
+    return dead(reason(e));
   }
 }
 
 export async function disableOverlay(): Promise<OverlayStatus | null> {
   if (!isNativeApp) return null;
   try {
-    return await (await bridge()).disable();
-  } catch {
-    return null;
+    return await ask((b) => b.disable());
+  } catch (e) {
+    return dead(reason(e));
   }
 }
 
@@ -71,7 +95,7 @@ export async function disableOverlay(): Promise<OverlayStatus | null> {
 export async function takeOverlayText(): Promise<string | null> {
   if (!isNativeApp) return null;
   try {
-    const r = await (await bridge()).consume();
+    const r = await ask((b) => b.consume());
     const text = (r?.text ?? "").trim();
     return text ? text : null;
   } catch {

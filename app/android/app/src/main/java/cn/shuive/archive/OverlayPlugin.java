@@ -78,7 +78,10 @@ public class OverlayPlugin extends Plugin {
             call.reject(err.getString("message"));
             return;
         }
-        call.resolve(statusMap());
+        // 服务是异步拉起来的，立刻回状态只会是「关着」；等它 onCreate 跑完再答一次
+        final PluginCall pending = call;
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                () -> pending.resolve(statusMap()), 450);
     }
 
     @PluginMethod
@@ -130,12 +133,52 @@ public class OverlayPlugin extends Plugin {
 
     // ---------- 状态判定 ----------
 
+    /**
+     * 三项状态各自兜住异常。
+     *
+     * 任何一项炸了都要把原因带回去 —— 之前是整块抛出去，网页只拿到一个失败，
+     * 于是永远停在「读取中」，用户既看不到问题也不知道该点哪。
+     */
     private JSObject statusMap() {
         JSObject ret = new JSObject();
-        ret.put("overlay", overlayAllowed());
-        ret.put("accessibility", accessibilityOn());
-        ret.put("running", OverlayService.running);
+        String err = null;
+
+        boolean overlay = false;
+        try {
+            overlay = overlayAllowed();
+        } catch (Throwable t) {
+            err = brief(t);
+        }
+
+        boolean acc = false;
+        try {
+            acc = accessibilityOn();
+        } catch (Throwable t) {
+            if (err == null) err = brief(t);
+        }
+
+        boolean running = false;
+        try {
+            running = OverlayState.running;
+            if (!running && OverlayState.lastError != null && err == null) {
+                err = OverlayState.lastError;
+            }
+        } catch (Throwable t) {
+            if (err == null) err = brief(t);
+        }
+
+        ret.put("overlay", overlay);
+        ret.put("accessibility", acc);
+        ret.put("running", running);
+        if (err != null) ret.put("error", err);
         return ret;
+    }
+
+    private String brief(Throwable t) {
+        String m = t.getMessage();
+        String name = t.getClass().getSimpleName();
+        if (m == null || m.isEmpty()) return name;
+        return name + ": " + (m.length() > 70 ? m.substring(0, 70) : m);
     }
 
     private boolean overlayAllowed() {

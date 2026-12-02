@@ -101,7 +101,20 @@ export function SettingsPage({
 
   const toggleBall = async () => {
     if (!overlaySupported) return;
-    if (ov?.running) {
+
+    // 状态还没读上来（或者原生没回话）时，这一下先当「重试」，
+    // 别把用户直接甩进系统设置页 —— 他本来只是想看看球开没开
+    if (!ov || ov.error) {
+      const s = await overlayStatus();
+      setOv(s);
+      if (!s || s.error) {
+        onToast("原生没回话，把 App 杀掉重开一次");
+        return;
+      }
+      return;
+    }
+
+    if (ov.running) {
       setOv(await disableOverlay());
       onToast("取屏球已关闭");
       return;
@@ -110,6 +123,8 @@ export function SettingsPage({
     setOv(next);
     if (!next) {
       onToast("原生没响应，重开一次 App 试试");
+    } else if (next.error) {
+      onToast("球没起来：" + next.error);
     } else if (!next.overlay) {
       onToast("先打开「显示在其他应用上层」");
     } else if (!next.accessibility) {
@@ -120,16 +135,18 @@ export function SettingsPage({
   };
 
   /** 一句话说清还差哪一步，省得用户在两行文字之间猜 */
-  const ballState = !ov ? "读取中" : ov.running ? "开着" : "关着";
+  const ballState = !ov ? "读取中" : ov.error ? "没响应" : ov.running ? "开着" : "关着";
   const ballHint = !ov
     ? ""
-    : !ov.overlay
-      ? "还差「显示在其他应用上层」权限，点这一行去开。"
-      : !ov.accessibility
-        ? "还差「无障碍」权限，点这一行去开。"
-        : ov.running
-          ? "点球取当前这一屏；不在用了就点这一行关掉。"
-          : "权限齐了，点这一行把球放到屏幕上。";
+    : ov.error
+      ? `原生没回话（${ov.error}），点这一行重试。`
+      : !ov.overlay
+        ? "还差「显示在其他应用上层」权限，点这一行去开。"
+        : !ov.accessibility
+          ? "还差「无障碍」权限，点这一行去开。"
+          : ov.running
+            ? "点球取当前这一屏；不在用了就点这一行关掉。"
+            : "权限齐了，点这一行把球放到屏幕上。";
 
   /** 桌面端始终展开；手机端跟着折叠状态走 */
   const opened = desk || openTrash;

@@ -47,9 +47,6 @@ public class OverlayService extends Service {
     static final String KEY_PENDING = "pending_text";
     static final String ACTION_STOP = "cn.shuive.archive.STOP_BALL";
 
-    /** 给插件查状态用：球到底还在不在 */
-    static volatile boolean running = false;
-
     private static final int NOTIFY_ID = 7201;
     private static final String CHANNEL = "capture_ball";
 
@@ -68,11 +65,22 @@ public class OverlayService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        startAsForeground();
-        addBall();
-        recognizer = TextRecognition.getClient(new ChineseTextRecognizerOptions.Builder().build());
-        running = true;
+        try {
+            wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+            startAsForeground();
+            addBall();
+            recognizer = TextRecognition.getClient(new ChineseTextRecognizerOptions.Builder().build());
+        } catch (Throwable t) {
+            // 起步就炸（权限、前台服务类型、ML Kit 装载……）也要留下痕迹：
+            // 只 stopSelf 的话，设置页那边看到的是「关着」，等于什么都没发生
+            OverlayState.lastError = t.getClass().getSimpleName()
+                    + (t.getMessage() == null ? "" : "：" + t.getMessage());
+            toast("球起不来：" + OverlayState.lastError);
+            stopSelf();
+            return;
+        }
+        OverlayState.lastError = null;
+        OverlayState.running = true;
     }
 
     @Override
@@ -86,7 +94,7 @@ public class OverlayService extends Service {
 
     @Override
     public void onDestroy() {
-        running = false;
+        OverlayState.running = false;
         removeCard();
         if (ball != null && ball.getParent() != null) {
             try {
