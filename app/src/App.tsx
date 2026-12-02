@@ -43,6 +43,28 @@ interface NavSnapshot {
 
 const DESK_QUERY = "(min-width: 900px)";
 
+/**
+ * 本地存着的登录态。
+ *
+ * 冷启动时 supabase.auth.getSession() 会阻塞：token 过期就得先走一趟网络刷新，
+ * 期间首屏只能停在「加载中…」。国内到 supabase.co 这一趟实测 1.2 秒起步，
+ * 而 access token 只有 1 小时有效期 —— 隔几个小时开一次，几乎每次都撞上过期。
+ *
+ * 所以先用这份本地快照把界面放出来，token 校验交给后台。
+ * 真的失效了，onAuthStateChange 的 SIGNED_OUT 会把 userId 清掉，界面自己回登录页。
+ */
+function storedUser(): { id: string; email: string | null } | null {
+  try {
+    const raw = localStorage.getItem("archive.auth");
+    if (!raw) return null;
+    const s = JSON.parse(raw) as { user?: { id?: string; email?: string } };
+    const id = s?.user?.id;
+    return id ? { id, email: s.user?.email ?? null } : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const [desk, setDesk] = useState(() => window.matchMedia(DESK_QUERY).matches);
 
@@ -73,9 +95,12 @@ export default function App() {
   >(undefined);
   const [toast, setToast] = useState("");
   const [syncing, setSyncing] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
-  const [email, setEmail] = useState<string | null>(null);
+  /** 首个渲染不等鉴权。原本这里是 false，等 getSession 落地才置真，
+      结果 token 过期时首屏被一次网络往返堵住 —— 现在直接放行，用本地快照渲染 */
+  const [ready, setReady] = useState(true);
+  const boot = useRef(storedUser()).current;
+  const [userId, setUserId] = useState<string | null>(boot?.id ?? null);
+  const [email, setEmail] = useState<string | null>(boot?.email ?? null);
   const [captureKey, setCaptureKey] = useState(0);
   /** 桌面端详情最大化：临时状态，不持久化，切分类/切视图就还原 */
   const [zen, setZen] = useState(false);
@@ -266,20 +291,29 @@ export default function App() {
     }
   }, []);
 
+  /**
+   * 鉴权只做「校正」，不再挡住渲染。
+   *
+   * getSession() 在 token 过期时会等一次网络刷新；结果是它回来之前界面什么都不显示。
+   * 现在界面先用本地快照铺好了，这里回来只是把状态对齐、顺带把数据刷一遍。
+   * 拿不到 session 就把 userId 清空 —— 界面自己会退回登录页。
+   */
   useEffect(() => {
-    if (!supabaseEnabled || !supabase) {
-      setReady(true);
-      return;
-    }
+    if (!supabaseEnabled || !supabase) return;
     let alive = true;
 
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!alive) return;
-      setUserId(data.session?.user.id ?? null);
-      setEmail(data.session?.user.email ?? null);
-      setReady(true);
-      if (data.session) void refresh();
-    });
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!alive) return;
+        setUserId(data.session?.user.id ?? null);
+        setEmail(data.session?.user.email ?? null);
+        if (data.session) void refresh();
+      })
+      .catch(() => {
+        /* 拿不到就当没登录，别让异常把首屏卡在加载中 */
+        if (alive) setUserId(null);
+      });
 
     const sub = supabase.auth.onAuthStateChange((_evt, session) => {
       setUserId(session?.user.id ?? null);
@@ -298,11 +332,13 @@ export default function App() {
     return subscribeChanges(() => void refresh());
   }, [userId, refresh]);
 
-  /* 登录态就绪后拉一次收藏；切换账号也会重拉 */
+  /* 登录态就绪后拉一次收藏；切换账号也会重拉。
+     只认 userId —— 之前把 ready 也放进依赖，导致首屏和登录态各触发一次，
+     同一个查询打了两遍（实测抓包能看到两条一模一样的 saved_links 请求）。 */
   useEffect(() => {
-    if (!ready) return;
+    if (!userId) return;
     void refreshSaved();
-  }, [ready, userId, refreshSaved]);
+  }, [userId, refreshSaved]);
 
   const openItem = (id: string) => {
     go({ view: "detail", id });
