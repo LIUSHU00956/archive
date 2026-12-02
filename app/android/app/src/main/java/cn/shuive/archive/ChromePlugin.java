@@ -83,4 +83,35 @@ public class ChromePlugin extends Plugin {
             }
         });
     }
+
+    // ---------- 取屏球的备用通道 ----------
+    //
+    // 取屏能力本来在 Overlay 插件里，但它要多一层 WebView 桥：桥不通时网页那边
+    // 拿到的是一个永远不 resolve 的 Promise，用户看到的就是「点了没反应」。
+    // Chrome 这个插件一直在用（状态栏就是它），所以同样的能力在这里再挂一份，
+    // 网页两条路一起喊，谁先答上用谁。
+
+    @PluginMethod
+    public void overlayStatus(PluginCall call) {
+        call.resolve(OverlayOps.status(getContext()));
+    }
+
+    @PluginMethod
+    public void overlayEnable(PluginCall call) {
+        if (getActivity() == null) {
+            call.reject("App 不在前台，先回到 App 里再点一次");
+            return;
+        }
+        OverlayOps.enable(getActivity(), call);
+    }
+
+    @PluginMethod
+    public void overlayDisable(PluginCall call) {
+        OverlayOps.disable(getContext(), call);
+    }
+
+    @PluginMethod
+    public void overlayConsume(PluginCall call) {
+        call.resolve(OverlayOps.consume(getContext()));
+    }
 }

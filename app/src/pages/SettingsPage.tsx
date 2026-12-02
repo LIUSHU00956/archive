@@ -80,6 +80,8 @@ export function SettingsPage({
    * 所以每次回到前台都重新问一次 —— 用户可能是刚从系统设置里授权完回来的。
    */
   const [ov, setOv] = useState<OverlayStatus | null>(null);
+  /** 点了之后到原生回话之间的这段时间；没有它，用户会觉得「点了没反应」 */
+  const [ballBusy, setBallBusy] = useState(false);
 
   useEffect(() => {
     if (!overlaySupported) return;
@@ -100,53 +102,60 @@ export function SettingsPage({
   }, []);
 
   const toggleBall = async () => {
-    if (!overlaySupported) return;
-
-    // 状态还没读上来（或者原生没回话）时，这一下先当「重试」，
-    // 别把用户直接甩进系统设置页 —— 他本来只是想看看球开没开
-    if (!ov || ov.error) {
-      const s = await overlayStatus();
-      setOv(s);
-      if (!s || s.error) {
-        onToast("原生没回话，把 App 杀掉重开一次");
+    if (!overlaySupported || ballBusy) return;
+    setBallBusy(true);
+    try {
+      // 状态还没读上来时，先当场问一次，别再让用户点第二下
+      const cur = ov && !ov.error ? ov : await overlayStatus();
+      if (cur && !cur.error && cur.running) {
+        setOv(await disableOverlay());
+        onToast("取屏球已关闭");
         return;
       }
-      return;
-    }
 
-    if (ov.running) {
-      setOv(await disableOverlay());
-      onToast("取屏球已关闭");
-      return;
-    }
-    const next = await enableOverlay();
-    setOv(next);
-    if (!next) {
-      onToast("原生没响应，重开一次 App 试试");
-    } else if (next.error) {
-      onToast("球没起来：" + next.error);
-    } else if (!next.overlay) {
-      onToast("先打开「显示在其他应用上层」");
-    } else if (!next.accessibility) {
-      onToast("再打开「无障碍」，找到 Archive 取屏");
-    } else if (next.running) {
-      onToast("球出现了，可以拖着换位置");
+      const next = await enableOverlay();
+      setOv(next);
+      if (!next) {
+        onToast("原生没响应，重开一次 App 试试");
+      } else if (next.error) {
+        onToast("没成功：" + next.error);
+      } else if (!next.overlay) {
+        onToast("去打开「显示在其他应用上层」");
+      } else if (!next.accessibility) {
+        onToast("再打开「无障碍」，找到 Archive 取屏");
+      } else if (next.running) {
+        onToast("球出现了，可以拖着换位置");
+      } else {
+        onToast("权限齐了，但球没起来，再点一次");
+      }
+    } finally {
+      setBallBusy(false);
     }
   };
 
   /** 一句话说清还差哪一步，省得用户在两行文字之间猜 */
-  const ballState = !ov ? "读取中" : ov.error ? "没响应" : ov.running ? "开着" : "关着";
-  const ballHint = !ov
-    ? ""
-    : ov.error
-      ? `原生没回话（${ov.error}），点这一行重试。`
-      : !ov.overlay
-        ? "还差「显示在其他应用上层」权限，点这一行去开。"
-        : !ov.accessibility
-          ? "还差「无障碍」权限，点这一行去开。"
-          : ov.running
-            ? "点球取当前这一屏；不在用了就点这一行关掉。"
-            : "权限齐了，点这一行把球放到屏幕上。";
+  const ballState = ballBusy
+    ? "问一下…"
+    : !ov
+      ? "读取中"
+      : ov.error
+        ? "没响应"
+        : ov.running
+          ? "开着"
+          : "关着";
+  const ballHint = ballBusy
+    ? "正在问系统权限，稍等一下。"
+    : !ov
+      ? ""
+      : ov.error
+        ? `原生没回话（${ov.error}），点这一行重试。`
+        : !ov.overlay
+          ? "还差「显示在其他应用上层」权限，点这一行去开。"
+          : !ov.accessibility
+            ? "还差「无障碍」权限，点这一行去开。"
+            : ov.running
+              ? "点球取当前这一屏；不在用了就点这一行关掉。"
+              : "权限齐了，点这一行把球放到屏幕上。";
 
   /** 桌面端始终展开；手机端跟着折叠状态走 */
   const opened = desk || openTrash;
@@ -306,7 +315,7 @@ export function SettingsPage({
 
           {opened ? (
             loading ? (
-              <p className="trash-note">读取中…</p>
+              <p className="trash-note">正在读最近删除…</p>
             ) : trash.length === 0 ? (
               <p className="trash-note">这里空着，说明近 30 天没删过东西。</p>
             ) : (
